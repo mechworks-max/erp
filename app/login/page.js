@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
@@ -12,23 +12,51 @@ export default function LoginPage() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [checkingAuth, setCheckingAuth] = useState(true);
+    const [verifyError, setVerifyError] = useState("");
+
+    const verifyExistingSession = useCallback(async () => {
+        setCheckingAuth(true);
+        setVerifyError("");
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+
+        try {
+            const res = await fetch("/api/verify", {
+                cache: "no-store",
+                signal: controller.signal,
+            });
+            clearTimeout(timer);
+
+            if (res.status === 401) {
+                setCheckingAuth(false);
+                return;
+            }
+
+            if (!res.ok) {
+                setVerifyError("Server temporarily unavailable. Your session is preserved.");
+                setCheckingAuth(false);
+                return;
+            }
+
+            const data = await res.json();
+            if (data.authenticated) {
+                if (data.role === "SUPER_ADMIN") router.replace("/superadmin/dashboard");
+                else if (data.role === "PROJECT_MANAGER") router.replace("/manager/dashboard");
+                else if (data.role === "SUPERVISOR") router.replace("/supervisor/dashboard");
+                else setCheckingAuth(false);
+            } else {
+                setCheckingAuth(false);
+            }
+        } catch {
+            clearTimeout(timer);
+            setVerifyError("Unable to reach server. Check your connection and retry.");
+            setCheckingAuth(false);
+        }
+    }, [router]);
 
     useEffect(() => {
-        fetch("/api/verify")
-            .then(res => res.json())
-            .then(data => {
-                if (data.authenticated) {
-                    if (data.role === "SUPER_ADMIN") router.replace("/superadmin/dashboard");
-                    else if (data.role === "PROJECT_MANAGER") router.replace("/manager/dashboard");
-                    else if (data.role === "SUPERVISOR") router.replace("/supervisor/dashboard");
-                } else {
-                    setCheckingAuth(false);
-                }
-            })
-            .catch(() => {
-                setCheckingAuth(false);
-            });
-    }, [router]);
+        verifyExistingSession();
+    }, [verifyExistingSession]);
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -104,6 +132,31 @@ export default function LoginPage() {
             {checkingAuth && (
                 <div style={styles.checkingOverlay}>
                     <div style={styles.spinner}></div>
+                </div>
+            )}
+            {!checkingAuth && verifyError && (
+                <div style={styles.checkingOverlay}>
+                    <div style={{ textAlign: "center", padding: "24px", maxWidth: "340px" }}>
+                        <p style={{ color: "#475569", fontSize: "14px", marginBottom: "16px", lineHeight: 1.5 }}>
+                            {verifyError}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={verifyExistingSession}
+                            style={{
+                                padding: "10px 24px",
+                                backgroundColor: "#2563eb",
+                                color: "#fff",
+                                border: "none",
+                                borderRadius: "8px",
+                                fontSize: "14px",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                            }}
+                        >
+                            Retry
+                        </button>
+                    </div>
                 </div>
             )}
             <style>{`

@@ -51,6 +51,19 @@ export default function SupervisorProgress() {
                     <div className="role-badge role-supervisor" style={{ marginBottom: "12px" }}>🛠️ Supervisor</div>
                     <div style={{ color: "var(--text-muted)", fontSize: "14px" }}>Field Operations</div>
                 </div>
+
+                <button className="mobile-menu-link" onClick={() => { setIsMenuOpen(false); router.push("/supervisor/dashboard"); }}>
+                    <span>🏠</span> Dashboard
+                </button>
+                <button className="mobile-menu-link" onClick={() => { setIsMenuOpen(false); router.push("/supervisor/dashboard/add-expense"); }}>
+                    <span>💸</span> Add Expense &amp; Bill
+                </button>
+                <button className="mobile-menu-link" onClick={() => { setIsMenuOpen(false); router.push("/supervisor/dashboard/requests"); }}>
+                    <span>📋</span> Recent Requests
+                </button>
+                <button className="mobile-menu-link" onClick={() => { setIsMenuOpen(false); router.push("/supervisor/attendance"); }}>
+                    <span>📍</span> Attendance
+                </button>
                 
                 <button className="mobile-menu-link" style={{ width: "100%", background: "rgba(248, 113, 113, 0.05)", borderColor: "rgba(248, 113, 113, 0.2)", color: "var(--danger)" }} onClick={handleLogout}>
                     <span>🚪</span> Sign Out
