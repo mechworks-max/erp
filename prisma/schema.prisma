@@ -228,6 +228,10 @@ model Attendance {
   checkOutSiteId    String?  @db.Uuid
   checkOutSite      Site?    @relation("CheckOutSite", fields: [checkOutSiteId], references: [id])
 
+  // Nullable for pre-ERP-102 history; new requests always supply an intent UUID.
+  checkInRequestId  String? @db.Uuid
+  checkOutRequestId String? @db.Uuid
+
   checkInTime       DateTime @default(now())
   checkOutTime      DateTime?
 
@@ -246,6 +250,9 @@ model Attendance {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
+  @@unique([userId, checkInRequestId], map: "attendances_userId_checkInRequestId_key")
+  @@unique([userId, checkOutRequestId], map: "attendances_userId_checkOutRequestId_key")
+  // The one-open-session partial unique index is maintained by the ERP-102 SQL migration.
   @@index([userId])
   @@index([siteId])
   @@index([checkInSiteId])

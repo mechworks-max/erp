@@ -1,152 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { toast } from "react-hot-toast";
+import { useState } from "react";
+import { Toaster } from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import ShimmerLoader from "@/components/ShimmerLoader";
+import { useAttendance } from "@/lib/use-attendance";
 
 export default function ManagerAttendancePage() {
     const router = useRouter();
-    const [status, setStatus] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [gpsStatus, setGpsStatus] = useState("Idle");
-    const [location, setLocation] = useState(null);
-
-    // For site selection
-    const [sites, setSites] = useState([]);
-    const [selectedSiteId, setSelectedSiteId] = useState("");
-
+    const { status, loading, sites, selectedSiteId, setSelectedSiteId, locationError, setLocationError, gpsStatus, pendingAction, handleAction } = useAttendance();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [locationError, setLocationError] = useState(null);
-
-    const fetchStatusAndSites = async () => {
-        setLoading(true);
-        try {
-            // Fetch Status
-            const resStatus = await fetch("/api/attendance/status", { cache: "no-store" });
-            const dataStatus = await resStatus.json();
-
-            if (resStatus.ok) {
-                setStatus(dataStatus);
-            } else {
-                toast.error(dataStatus.error || "Failed to load status");
-            }
-
-            // Always fetch sites — needed for both check-in and check-out so
-            // the user can select whichever site they are currently visiting.
-            const resSites = await fetch("/api/attendance/sites", { cache: "no-store" });
-            const dataSites = await resSites.json();
-            if (resSites.ok) {
-                setSites(dataSites);
-                // Pre-select the first site only when no selection exists yet;
-                // preserve any existing selection when refreshing after actions.
-                if (dataSites.length > 0 && !selectedSiteId) {
-                    setSelectedSiteId(dataSites[0].id);
-                }
-            }
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        fetchStatusAndSites();
-    }, []);
-
-    const requestLocation = () => {
-        return new Promise((resolve, reject) => {
-            if (!navigator.geolocation) {
-                setGpsStatus("Geolocation not supported");
-                reject(new Error("Geolocation is not supported by your browser"));
-            } else {
-                setGpsStatus("Fetching location...");
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        const loc = {
-                            latitude: position.coords.latitude,
-                            longitude: position.coords.longitude,
-                            accuracy: position.coords.accuracy,
-                        };
-                        setLocation(loc);
-                        setGpsStatus(`Accuracy: ${Math.round(loc.accuracy)}m`);
-                        resolve(loc);
-                    },
-                    (error) => {
-                        setGpsStatus("GPS Disabled or Denied");
-                        reject(error);
-                    },
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-                );
-            }
-        });
-    };
-
-    const handleAction = async (actionType) => {
-        try {
-            // Site selection is required for both check-in and check-out.
-            // On checkout the selected site is the one the user is currently at
-            // (which may differ from the check-in site).
-            if (!selectedSiteId) {
-                toast.error(
-                    actionType === "check-in"
-                        ? "Please select a site to check in."
-                        : "Please select the site you are currently at to check out."
-                );
-                return;
-            }
-
-            let currentLoc = location;
-            // Fetch fresh location on action
-            currentLoc = await requestLocation();
-            if (!currentLoc) return;
-
-            setLoading(true);
-            const endpoint = actionType === "check-in" ? "/api/attendance/check-in" : "/api/attendance/check-out";
-
-            // The key name differs between the two endpoints:
-            //   check-in  → siteId         (unchanged backend contract)
-            //   check-out → checkoutSiteId  (new: lets the user check out from a different site)
-            const payload = {
-                ...currentLoc,
-                ...(actionType === "check-in" ? { siteId: selectedSiteId } : { checkoutSiteId: selectedSiteId })
-            };
-
-            const res = await fetch(endpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload),
-            });
-            const data = await res.json();
-
-            if (res.ok && data.success) {
-                setLocationError(null);
-                toast.success(data.message);
-                fetchStatusAndSites();
-            } else {
-                // Parse distance error for visual banner
-                const msg = data.message || "Action failed";
-                const distanceMatch = msg.match(/Distance:\s*(\d+)m.*Allowed:\s*(\d+)m/);
-                if (distanceMatch) {
-                    setLocationError({
-                        distance: parseInt(distanceMatch[1]),
-                        allowed: parseInt(distanceMatch[2]),
-                        message: msg,
-                    });
-                    // Auto-dismiss after 8 seconds
-                    setTimeout(() => setLocationError(null), 8000);
-                } else {
-                    toast.error(msg);
-                }
-            }
-        } catch (error) {
-            toast.error(error.message || "Could not fetch location. Please enable GPS.");
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const handleLogout = async () => {
         await fetch("/api/logout", { method: "POST" });
@@ -170,6 +34,7 @@ export default function ManagerAttendancePage() {
 
     return (
         <div style={{ minHeight: "100vh" }} className="responsive-root">
+            <Toaster position="top-center" />
             <div className="bg-mesh-custom" />
             <div className="orb1" />
             <div className="orb2" />
@@ -560,16 +425,17 @@ export default function ManagerAttendancePage() {
                                             textTransform: "uppercase",
                                             letterSpacing: "0.06em",
                                         }}>
-                                            {status?.checkedIn ? "Check-Out Site" : "Check-In Site"}
+                                            {(pendingAction ? pendingAction.action === "check-out" : status?.checkedIn) ? "Check-Out Site" : "Check-In Site"}
                                         </label>
                                         <div className="attendance-select-wrapper">
                                             <select
                                                 className="attendance-select"
                                                 value={selectedSiteId}
                                                 onChange={(e) => { setSelectedSiteId(e.target.value); setLocationError(null); }}
-                                                disabled={loading}
+                                                disabled={loading || Boolean(pendingAction)}
                                             >
-                                                {sites.length === 0 && <option value="">No active sites available</option>}
+                                                {sites.length === 0 && !pendingAction && <option value="">No active sites available</option>}
+                                                {pendingAction && !sites.some(site => site.id === pendingAction.siteId) && <option value={pendingAction.siteId}>Pending site (no longer listed)</option>}
                                                 {sites.map(site => (
                                                     <option key={site.id} value={site.id}>{site.name}</option>
                                                 ))}
@@ -681,10 +547,10 @@ export default function ManagerAttendancePage() {
                             {/* ── Action Buttons ─────────────────── */}
                             {!status?.completedToday && (
                                 <div style={{ marginTop: "8px" }}>
-                                    {!status?.checkedIn && (
+                                    {(pendingAction ? pendingAction.action === "check-in" : !status?.checkedIn) && (
                                         <button
                                             onClick={() => handleAction("check-in")}
-                                            disabled={loading || sites.length === 0}
+                                            disabled={loading || (Boolean(status) && !pendingAction && sites.length === 0)}
                                             className="attendance-checkin-btn"
                                         >
                                             {loading ? (
@@ -698,13 +564,13 @@ export default function ManagerAttendancePage() {
                                                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                                                         <circle cx="12" cy="10" r="3" />
                                                     </svg>
-                                                    <span>Check In</span>
+                                                    <span>{!status ? "Refresh Attendance" : pendingAction ? "Retry Check In" : "Check In"}</span>
                                                 </>
                                             )}
                                         </button>
                                     )}
 
-                                    {status?.checkedIn && (
+                                    {(pendingAction ? pendingAction.action === "check-out" : status?.checkedIn) && (
                                         <button
                                             onClick={() => handleAction("check-out")}
                                             disabled={loading}
@@ -722,7 +588,7 @@ export default function ManagerAttendancePage() {
                                                         <polyline points="16 17 21 12 16 7" />
                                                         <line x1="21" y1="12" x2="9" y2="12" />
                                                     </svg>
-                                                    <span>Check Out</span>
+                                                    <span>{!status ? "Refresh Attendance" : pendingAction ? "Retry Check Out" : "Check Out"}</span>
                                                 </>
                                             )}
                                         </button>

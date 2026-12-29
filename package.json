@@ -7,7 +7,10 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:attendance:unit": "node --test tests/attendance.test.js",
+    "test:attendance:db": "node --test tests/attendance.postgres.test.js",
+    "test:attendance": "node --test tests/attendance.test.js tests/attendance.postgres.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
@@ -46,6 +49,8 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.15",
+    "@electric-sql/pglite-socket": "0.0.20",
     "@tailwindcss/postcss": "^4",
     "dotenv": "^17.3.1",
     "eslint": "^9",

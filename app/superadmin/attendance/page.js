@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { toast } from "react-hot-toast";
+import { useState, useEffect, useCallback } from "react";
+import { toast, Toaster } from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import ShimmerLoader from "@/components/ShimmerLoader";
-import { formatDateDDMMYYYY } from "@/lib/utils";
+import { formatTimeIST } from "@/lib/utils";
+import { getISTAttendanceDateKey } from "@/lib/attendance-time";
 
 export default function SuperadminAttendancePage() {
     const router = useRouter();
@@ -15,9 +16,9 @@ export default function SuperadminAttendancePage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     // Filters
-    const currentDate = new Date();
-    const [filterMonth, setFilterMonth] = useState(currentDate.getMonth() + 1); // 1-12
-    const [filterYear, setFilterYear] = useState(currentDate.getFullYear());
+    const [attendanceYear, attendanceMonth] = getISTAttendanceDateKey().split("-").map(Number);
+    const [filterMonth, setFilterMonth] = useState(attendanceMonth); // 1-12
+    const [filterYear, setFilterYear] = useState(attendanceYear);
     const [filterSiteId, setFilterSiteId] = useState("all");
     const [filterRole, setFilterRole] = useState("SUPERVISOR"); // SUPERVISOR | PROJECT_MANAGER
 
@@ -39,7 +40,7 @@ export default function SuperadminAttendancePage() {
         fetchSites();
     }, []);
 
-    const fetchAttendanceData = async () => {
+    const fetchAttendanceData = useCallback(async () => {
         setLoading(true);
         try {
             const queryParams = new URLSearchParams({
@@ -69,11 +70,11 @@ export default function SuperadminAttendancePage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [filterMonth, filterYear, filterSiteId, filterRole, router]);
 
     useEffect(() => {
         fetchAttendanceData();
-    }, [filterMonth, filterYear, filterSiteId, filterRole]);
+    }, [fetchAttendanceData]);
 
     const handleLogout = async () => {
         await fetch("/api/logout", { method: "POST" });
@@ -82,14 +83,12 @@ export default function SuperadminAttendancePage() {
 
     const formatDate = (dateString) => {
         if (!dateString) return "N/A";
-        return formatDateDDMMYYYY(dateString);
+        return getISTAttendanceDateKey(dateString).split("-").reverse().join("/");
     };
 
     const formatTime = (dateString) => {
         if (!dateString) return "N/A";
-        return new Date(dateString).toLocaleTimeString("en-IN", {
-            hour: '2-digit', minute: '2-digit', hour12: true
-        });
+        return formatTimeIST(dateString);
     };
 
     const months = [
@@ -103,6 +102,7 @@ export default function SuperadminAttendancePage() {
 
     return (
         <div style={{ minHeight: "100vh" }} className="responsive-root">
+            <Toaster position="top-center" />
             <div className="bg-mesh-custom" />
             <div className="orb1" />
             <div className="orb2" />
@@ -313,8 +313,8 @@ export default function SuperadminAttendancePage() {
                                                         <tr key={record.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
                                                             <td style={{ padding: "16px", fontSize: "14px", color: "var(--text)" }}>{formatDate(record.checkInTime)}</td>
                                                             <td style={{ padding: "16px", fontSize: "14px", color: "var(--text)" }}>{record.user?.name || "Unknown"}</td>
-                                                            <td style={{ padding: "16px", fontSize: "14px", color: "var(--text)" }}>{record.checkInSite?.name || "Unknown"}</td>
-                                                            <td style={{ padding: "16px", fontSize: "14px", color: "var(--text)", color: record.checkOutSite ? "var(--text)" : "var(--text-muted)", fontStyle: record.checkOutSite ? "normal" : "italic" }}>{record.checkOutSite?.name || "—"}</td>
+                                                            <td style={{ padding: "16px", fontSize: "14px", color: "var(--text)" }}>{record.checkInSite?.name || record.site?.name || "Unknown"}</td>
+                                                            <td style={{ padding: "16px", fontSize: "14px", color: "var(--text)", color: record.checkOutSite ? "var(--text)" : "var(--text-muted)", fontStyle: record.checkOutSite ? "normal" : "italic" }}>{record.status === "AUTO_CHECKOUT" ? "—" : record.checkOutSite?.name || "—"}</td>
                                                             <td style={{ padding: "16px", fontSize: "14px", color: "var(--text)" }}>{formatTime(record.checkInTime)}</td>
                                                             <td style={{ padding: "16px", fontSize: "14px", color: "var(--text)" }}>{formatTime(record.checkOutTime)}</td>
                                                             <td style={{ padding: "16px" }}>

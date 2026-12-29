@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getUser } from "@/lib/auth";
-import { getISTMonthBounds, getISTDateKey } from "@/lib/utils";
+import { getISTAttendanceMonthBounds, getISTAttendanceDateKey } from "@/lib/attendance-time";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +21,11 @@ export async function GET(req) {
         let whereClause = {};
 
         if (month && year) {
-            // Use IST month bounds so records are grouped by the IST calendar
-            // month, not the UTC month. getISTMonthBounds returns UTC Date objects
-            // that correspond to IST midnight on the 1st and last day of the month.
-            const { start: startDate, end: endDate } = getISTMonthBounds(parseInt(year), parseInt(month));
+            let bounds;
+            try { bounds = getISTAttendanceMonthBounds(Number(year), Number(month)); } catch {
+                return NextResponse.json({ error: "Invalid month or year" }, { status: 400 });
+            }
+            const { start: startDate, end: endDate } = bounds;
             
             whereClause.checkInTime = {
                 gte: startDate,
@@ -33,7 +34,7 @@ export async function GET(req) {
         }
 
         if (siteId && siteId !== "all") {
-            whereClause.checkInSiteId = siteId;
+            whereClause.OR = [{ checkInSiteId: siteId }, { checkInSiteId: null, siteId }];
         }
 
         // Filter by user role if specified
@@ -47,6 +48,7 @@ export async function GET(req) {
                 user: {
                     select: { id: true, name: true, phone: true }
                 },
+                site: { select: { id: true, name: true } },
                 checkInSite: {
                     select: { id: true, name: true }
                 },
@@ -82,7 +84,7 @@ export async function GET(req) {
             }
 
             const entry = summaryMap[userId];
-            const dateKey = getISTDateKey(record.checkInTime);
+            const dateKey = getISTAttendanceDateKey(record.checkInTime);
 
             entry.presentDates.add(dateKey);
             entry.sessionCount += 1;
