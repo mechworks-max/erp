@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import ShimmerLoader from "@/components/ShimmerLoader";
 import DashboardCard from "@/components/DashboardCard";
@@ -46,10 +47,25 @@ export default function SupervisorDashboard() {
             <div className={`mobile-menu-overlay ${isMenuOpen ? "open" : ""}`}>
                 <button className="mobile-menu-close" onClick={() => setIsMenuOpen(false)}>✕</button>
                 <div style={{ marginBottom: "24px", textAlign: "center" }}>
-                    <div style={{ color: "var(--text-muted)", fontSize: "14px" }}>Field Operations</div>
+                    <div className="role-badge role-supervisor" style={{ marginBottom: "12px" }}>SUPERVISOR</div>
+                    <div style={{ color: "var(--text-muted)", fontSize: "13px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Control Center</div>
+                    <div style={{ color: "var(--text-muted)", fontSize: "12px", marginTop: "4px" }}>Field Operations</div>
                 </div>
 
-                <button className="mobile-menu-link" style={{ width: "100%", background: "rgba(248, 113, 113, 0.05)", borderColor: "rgba(248, 113, 113, 0.2)", color: "var(--danger)" }} onClick={handleLogout}>
+                <Link href="/supervisor/dashboard/add-expense" className="mobile-menu-link" onClick={() => setIsMenuOpen(false)}>
+                    <span>💸</span> Add Expense &amp; Bill
+                </Link>
+                <Link href="/supervisor/dashboard/progress" className="mobile-menu-link" onClick={() => setIsMenuOpen(false)}>
+                    <span>📊</span> Project Progress
+                </Link>
+                <Link href="/supervisor/dashboard/requests" className="mobile-menu-link" onClick={() => setIsMenuOpen(false)}>
+                    <span>📋</span> Recent Requests
+                </Link>
+                <Link href="/supervisor/attendance" className="mobile-menu-link" onClick={() => setIsMenuOpen(false)}>
+                    <span>📍</span> Attendance
+                </Link>
+
+                <button className="mobile-menu-link" style={{ width: "100%", marginTop: "auto", background: "rgba(248, 113, 113, 0.05)", borderColor: "rgba(248, 113, 113, 0.2)", color: "var(--danger)" }} onClick={handleLogout}>
                     <span>🚪</span> Sign Out
                 </button>
             </div>

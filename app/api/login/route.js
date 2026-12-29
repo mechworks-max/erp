@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/db";
 import { loginSchema } from "@/lib/validators/loginSchema";
-import jwt from "jsonwebtoken";
+import {
+    createSession,
+    SESSION_COOKIE_NAME,
+    getSessionCookieOptions,
+} from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 
@@ -45,36 +49,25 @@ export async function POST(req) {
             );
         }
 
-        // Sign JWT
-        const token = jwt.sign(
-            {
-                id: user.id,
-                phone: user.phone,
-                role: user.role,
-                name: user.name,
-            },
-            process.env.JWT_SECRET,
-            { expiresIn: "1d" }
-        );
+        // Create revocable DB-backed opaque session (stores SHA-256 hash only)
+        const { rawToken } = await createSession(user.id, req);
 
-        // Build response with httpOnly cookie
+        // Build response with HttpOnly persistent cookie
         const response = NextResponse.json({
             message: "Login successful",
             role: user.role,
             name: user.name,
         });
 
-        response.cookies.set("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/",
-            maxAge: 60 * 60 * 24, // 1 day
-        });
+        response.cookies.set(
+            SESSION_COOKIE_NAME,
+            rawToken,
+            getSessionCookieOptions()
+        );
 
         return response;
     } catch (error) {
-        console.error("Login error:", error);
+        console.error("Login error:", error?.message || "Unknown error");
         return NextResponse.json({ error: "Server error" }, { status: 500 });
     }
 }
