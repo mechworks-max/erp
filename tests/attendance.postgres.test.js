@@ -13,6 +13,8 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
 import { checkInAttendance, checkOutAttendance, autoCheckoutAttendance } from "../lib/attendance.js";
+import { loadAttendanceReport } from "../lib/attendance-report.js";
+import { getISTAttendanceDateKey } from "../lib/attendance-time.js";
 
 const migration = await readFile(new URL("../prisma/migrations/20261229100000_erp102_attendance_reliability/migration.sql", import.meta.url), "utf8");
 const schema = `
@@ -113,6 +115,25 @@ test("migration preserves historical rows exactly and adds nullable keys", async
     assert.equal(row.checkInRequestId, null);
     assert.equal(row.checkOutRequestId, null);
     assert.equal(row.status, "CHECKED_OUT");
+});
+
+test("actual Prisma reporting: zero-attendance users, site/role filters and read-only summaries", async () => {
+    const filters = { year: 2026, month: 12, role: "all", siteId: "all", status: "all", name: "" };
+    const beforeRows = await prisma.attendance.findMany();
+    const report = await loadAttendanceReport(prisma, filters, cutoff);
+    assert.equal(report.summary.length, 2);
+    assert.equal(report.summary.find(s => s.user.id === 1).daysPresent, 1);
+    assert.equal(report.summary.find(s => s.user.id === 2).daysPresent, 0);
+    assert.equal(report.denominator, 27);
+    const otherSite = await loadAttendanceReport(prisma, { ...filters, siteId: B.id }, cutoff);
+    assert.equal(otherSite.rawRecords.length, 0);
+    assert.equal(otherSite.summary.length, 2);
+    assert.ok(otherSite.summary.every(s => s.daysPresent === 0));
+    const managerReport = await loadAttendanceReport(prisma, { ...filters, role: "PROJECT_MANAGER", name: "MANAGER", status: "AUTO_CHECKOUT" }, cutoff);
+    assert.equal(managerReport.summary.length, 1);
+    assert.equal(managerReport.summary[0].user.id, 2);
+    assert.equal(managerReport.rawRecords.length, 0);
+    assert.deepEqual(await prisma.attendance.findMany(), beforeRows);
 });
 test("actual Prisma + SQL: concurrent distinct check-ins allow one open row", async () => {
     const results = await Promise.allSettled([
@@ -232,6 +253,7 @@ test("actual route handlers: JSON contracts, active session ID, replay, admin an
         const { POST: cout } = await import("../app/api/attendance/check-out/route.js");
         const { GET: status } = await import("../app/api/attendance/status/route.js");
         const { GET: admin } = await import("../app/api/attendance/admin/route.js");
+        const { GET: exportAttendance } = await import("../app/api/attendance/admin/export/route.js");
         const { GET: cron } = await import("../app/api/cron/auto-checkout/route.js");
         const req = (path, payload) => new Request("http://localhost/api/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
         const body = inBody();
@@ -250,11 +272,25 @@ test("actual route handlers: JSON contracts, active session ID, replay, admin an
         assert.equal((await cout(req("attendance/check-out", { ...outBody(row.id), ...gps(A) }))).status, 400);
         assert.equal((await cout(req("attendance/check-out", outBody(row.id)))).status, 200);
         assert.equal((await admin(new Request("http://localhost/api/attendance/admin"))).status, 401);
+        assert.equal((await exportAttendance(new Request("http://localhost/api/attendance/admin/export"))).status, 401);
+        globalThis[key].user = null;
+        assert.equal((await exportAttendance(new Request("http://localhost/api/attendance/admin/export"))).status, 401);
         globalThis[key].user = { id: 3, role: "SUPER_ADMIN" };
-        const report = await (await admin(new Request("http://localhost/api/attendance/admin"))).json();
+        const [reportYear, reportMonth] = getISTAttendanceDateKey(row.checkInTime).split("-");
+        const reportQuery = `?year=${reportYear}&month=${reportMonth}`;
+        const report = await (await admin(new Request("http://localhost/api/attendance/admin" + reportQuery))).json();
         const recorded = report.rawRecords.find(x => x.id === row.id);
         assert.equal(recorded.checkInSite.name, "Synthetic A");
         assert.equal(recorded.checkOutSite.name, "Synthetic B");
+        const exported = await exportAttendance(new Request("http://localhost/api/attendance/admin/export" + reportQuery));
+        assert.equal(exported.status, 200);
+        const { default: ExcelJS } = await import("exceljs-community");
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(Buffer.from(await exported.arrayBuffer()));
+        assert.deepEqual(workbook.worksheets.map(s => s.name), ["Attendance Summary", "Detailed Logs", "Applied Filters"]);
+        assert.equal(workbook.getWorksheet(1).rowCount, report.summary.length + 1);
+        assert.equal(workbook.getWorksheet(2).rowCount, report.rawRecords.length + 1);
+        for (const [i, summary] of report.summary.entries()) assert.equal(workbook.getWorksheet(1).getRow(i + 2).getCell(5).value, summary.daysPresent);
         delete process.env.CRON_SECRET;
         assert.equal((await cron(new Request("http://localhost/api/cron/auto-checkout"))).status, 503);
         process.env.CRON_SECRET = "synthetic-test-secret";

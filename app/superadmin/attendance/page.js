@@ -7,6 +7,8 @@ import Image from "next/image";
 import ShimmerLoader from "@/components/ShimmerLoader";
 import { formatTimeIST } from "@/lib/utils";
 import { getISTAttendanceDateKey } from "@/lib/attendance-time";
+import { attendancePercentageLabel } from "@/lib/attendance-report";
+import { attendanceReportQuery, saveAttendanceDownload } from "@/lib/attendance-download";
 
 export default function SuperadminAttendancePage() {
     const router = useRouter();
@@ -21,6 +23,9 @@ export default function SuperadminAttendancePage() {
     const [filterYear, setFilterYear] = useState(attendanceYear);
     const [filterSiteId, setFilterSiteId] = useState("all");
     const [filterRole, setFilterRole] = useState("SUPERVISOR"); // SUPERVISOR | PROJECT_MANAGER
+    const [filterName, setFilterName] = useState("");
+    const [filterStatus, setFilterStatus] = useState("all");
+    const [exporting, setExporting] = useState(false);
 
     // View state
     const [viewMode, setViewMode] = useState("LOGS"); // SUMMARY | LOGS
@@ -40,16 +45,18 @@ export default function SuperadminAttendancePage() {
         fetchSites();
     }, []);
 
-    const fetchAttendanceData = useCallback(async () => {
+    const fetchAttendanceData = useCallback(async (signal) => {
         setLoading(true);
         try {
-            const queryParams = new URLSearchParams({
+            const queryParams = attendanceReportQuery({
                 month: filterMonth,
                 year: filterYear,
                 siteId: filterSiteId,
-                role: filterRole
+                role: filterRole,
+                name: filterName,
+                status: filterStatus
             });
-            const res = await fetch(`/api/attendance/admin?${queryParams}`);
+            const res = await fetch(`/api/attendance/admin?${queryParams}`, { signal, cache: "no-store" });
 
             if (res.status === 401) {
                 router.push("/login");
@@ -65,20 +72,38 @@ export default function SuperadminAttendancePage() {
                 toast.error(data.error || "Failed to load attendance data");
             }
         } catch (error) {
+            if (signal.aborted) return;
             console.error(error);
             toast.error("An error occurred fetching data.");
         } finally {
-            setLoading(false);
+            if (!signal.aborted) setLoading(false);
         }
-    }, [filterMonth, filterYear, filterSiteId, filterRole, router]);
+    }, [filterMonth, filterYear, filterSiteId, filterRole, filterName, filterStatus, router]);
 
     useEffect(() => {
-        fetchAttendanceData();
+        const controller = new AbortController();
+        const timer = setTimeout(() => fetchAttendanceData(controller.signal), 150);
+        return () => { clearTimeout(timer); controller.abort(); };
     }, [fetchAttendanceData]);
 
     const handleLogout = async () => {
         await fetch("/api/logout", { method: "POST" });
         router.push("/login");
+    };
+
+    const handleExport = async () => {
+        setExporting(true);
+        try {
+            const query = attendanceReportQuery({ month: filterMonth, year: filterYear, siteId: filterSiteId, role: filterRole, name: filterName, status: filterStatus });
+            const res = await fetch(`/api/attendance/admin/export?${query}`, { cache: "no-store" });
+            if (res.status === 401) { router.push("/login"); return; }
+            if (!res.ok) throw new Error((await res.json()).error || "Export failed");
+            await saveAttendanceDownload(await res.blob(), `MECHWORKS_Attendance_${filterYear}_${String(filterMonth).padStart(2, "0")}.xlsx`);
+        } catch (error) {
+            toast.error(error.message || "Could not download attendance export");
+        } finally {
+            setExporting(false);
+        }
     };
 
     const formatDate = (dateString) => {
@@ -222,6 +247,15 @@ export default function SuperadminAttendancePage() {
                                 </select>
                             </div>
 
+                            <input className="form-input" aria-label="Employee name" placeholder="Search employee name" maxLength={100} value={filterName} onChange={e => setFilterName(e.target.value)} style={{ width: "auto" }} />
+                            <select className="form-input" aria-label="Attendance status" value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ width: "auto" }}>
+                                <option value="all">All statuses</option>
+                                <option value="CHECKED_IN">Checked in</option>
+                                <option value="CHECKED_OUT">Checked out</option>
+                                <option value="AUTO_CHECKOUT">Auto checkout</option>
+                                <option value="REJECTED">Rejected</option>
+                            </select>
+                            <button className="btn-ghost" onClick={handleExport} disabled={exporting || loading}>{exporting ? "Preparing export..." : "Export Excel"}</button>
                             <div style={{ display: "flex", gap: "8px", background: "rgba(0,0,0,0.2)", padding: "4px", borderRadius: "8px" }}>
                                 <button
                                     onClick={() => setViewMode("SUMMARY")}
@@ -267,7 +301,7 @@ export default function SuperadminAttendancePage() {
                                                 <div key={sup.user.id} className="glass-panel hover-lift" style={{ padding: "20px", borderRadius: "12px", display: "flex", flexDirection: "column", gap: "16px" }}>
                                                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                                                         <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: "var(--primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px", fontWeight: "bold", color: "#fff" }}>
-                                                            {sup.user.name.charAt(0).toUpperCase()}
+                                                            {(sup.user.name || "?").charAt(0).toUpperCase()}
                                                         </div>
                                                         <div>
                                                             <div style={{ fontSize: "16px", fontWeight: "600", color: "var(--text)" }}>{sup.user.name}</div>
@@ -281,9 +315,12 @@ export default function SuperadminAttendancePage() {
                                                             <div style={{ fontSize: "24px", fontWeight: "700", color: "var(--text)" }}>{sup.daysPresent}</div>
                                                         </div>
                                                         <div>
-                                                            <div style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "4px" }}>Days Worked</div>
-                                                            <div style={{ fontSize: "24px", fontWeight: "700", color: "var(--success)" }}>{sup.daysWorked}</div>
+                                                            <div style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "4px" }}>Attendance ({sup.denominator} calendar days)</div>
+                                                            <div style={{ fontSize: "24px", fontWeight: "700", color: "var(--success)" }}>{attendancePercentageLabel(sup.attendancePercentage)}</div>
                                                         </div>
+                                                    </div>
+                                                    <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>
+                                                        Auto checkout: {sup.autoCheckoutDays} days / {sup.autoCheckoutSessions} sessions
                                                     </div>
                                                 </div>
                                             ))
