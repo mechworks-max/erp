@@ -54,7 +54,8 @@ export default function LoginPage() {
     }, [router]);
 
     useEffect(() => {
-        verifyExistingSession();
+        const timer = setTimeout(() => { void verifyExistingSession(); }, 0);
+        return () => clearTimeout(timer);
     }, [verifyExistingSession]);
 
     const handleLogin = async (e) => {
