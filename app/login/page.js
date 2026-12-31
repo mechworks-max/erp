@@ -1,38 +1,73 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { CalendarDays, Pencil } from "lucide-react";
+import { loginDobInputValue, normalizeLoginDob } from "@/lib/login-dob";
 
 export default function LoginPage() {
     const router = useRouter();
     const [phone, setPhone] = useState("");
     const [dob, setDob] = useState("");
+    const [dobMode, setDobMode] = useState("calendar");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [checkingAuth, setCheckingAuth] = useState(true);
+    const [verifyError, setVerifyError] = useState("");
+
+    const verifyExistingSession = useCallback(async () => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+
+        try {
+            const res = await fetch("/api/verify", {
+                cache: "no-store",
+                signal: controller.signal,
+            });
+            clearTimeout(timer);
+
+            if (res.status === 401) {
+                setCheckingAuth(false);
+                return;
+            }
+
+            if (!res.ok) {
+                setVerifyError("Server temporarily unavailable. Your session is preserved.");
+                setCheckingAuth(false);
+                return;
+            }
+
+            const data = await res.json();
+            if (data.authenticated) {
+                if (data.role === "SUPER_ADMIN") router.replace("/superadmin/dashboard");
+                else if (data.role === "PROJECT_MANAGER") router.replace("/manager/dashboard");
+                else if (data.role === "SUPERVISOR") router.replace("/supervisor/dashboard");
+                else setCheckingAuth(false);
+            } else {
+                setCheckingAuth(false);
+            }
+        } catch {
+            clearTimeout(timer);
+            setVerifyError("Unable to reach server. Check your connection and retry.");
+            setCheckingAuth(false);
+        }
+    }, [router]);
 
     useEffect(() => {
-        fetch("/api/verify")
-            .then(res => res.json())
-            .then(data => {
-                if (data.authenticated) {
-                    if (data.role === "SUPER_ADMIN") router.replace("/superadmin/dashboard");
-                    else if (data.role === "PROJECT_MANAGER") router.replace("/manager/dashboard");
-                    else if (data.role === "SUPERVISOR") router.replace("/supervisor/dashboard");
-                } else {
-                    setCheckingAuth(false);
-                }
-            })
-            .catch(() => {
-                setCheckingAuth(false);
-            });
-    }, [router]);
+        const timer = setTimeout(() => { void verifyExistingSession(); }, 0);
+        return () => clearTimeout(timer);
+    }, [verifyExistingSession]);
 
     const handleLogin = async (e) => {
         e.preventDefault();
         setError("");
+        const loginDob = normalizeLoginDob(dob);
+        if (!loginDob) {
+            setError("Enter a valid date of birth as DDMMYYYY or DD/MM/YYYY.");
+            return;
+        }
         setLoading(true);
 
         try {
@@ -41,7 +76,7 @@ export default function LoginPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     phone,
-                    dob: dob.split("-").reverse().join("")
+                    dob: loginDob
                 }),
             });
 
@@ -104,6 +139,35 @@ export default function LoginPage() {
             {checkingAuth && (
                 <div style={styles.checkingOverlay}>
                     <div style={styles.spinner}></div>
+                </div>
+            )}
+            {!checkingAuth && verifyError && (
+                <div style={styles.checkingOverlay}>
+                    <div style={{ textAlign: "center", padding: "24px", maxWidth: "340px" }}>
+                        <p style={{ color: "#475569", fontSize: "14px", marginBottom: "16px", lineHeight: 1.5 }}>
+                            {verifyError}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setCheckingAuth(true);
+                                setVerifyError("");
+                                verifyExistingSession();
+                            }}
+                            style={{
+                                padding: "10px 24px",
+                                backgroundColor: "#2563eb",
+                                color: "#fff",
+                                border: "none",
+                                borderRadius: "8px",
+                                fontSize: "14px",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                            }}
+                        >
+                            Retry
+                        </button>
+                    </div>
                 </div>
             )}
             <style>{`
@@ -248,12 +312,32 @@ export default function LoginPage() {
 
                         {/* DOB */}
                         <motion.div style={styles.field} variants={fadeUp}>
-                            <label style={styles.label}>Date of Birth</label>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                                <label htmlFor="dob" style={styles.label}>Date of Birth</label>
+                                <button
+                                    type="button"
+                                    aria-controls="dob"
+                                    onClick={() => {
+                                        const nextMode = dobMode === "manual" ? "calendar" : "manual";
+                                        setDob(loginDobInputValue(dob, nextMode));
+                                        setDobMode(nextMode);
+                                    }}
+                                    style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px", border: 0, background: "transparent", color: "#2563eb", cursor: "pointer" }}
+                                >
+                                    {dobMode === "manual" ? <CalendarDays size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
+                                    {dobMode === "manual" ? "Use calendar" : "Type DOB"}
+                                </button>
+                            </div>
                             <div className="input-wrap" style={styles.inputWrap}>
                                 <span style={styles.inputIcon}>📅</span>
                                 <input
                                     id="dob"
-                                    type="date"
+                                    type={dobMode === "manual" ? "text" : "date"}
+                                    inputMode={dobMode === "manual" ? "numeric" : undefined}
+                                    autoComplete="bday"
+                                    placeholder="DDMMYYYY, e.g. 01011980"
+                                    maxLength={10}
+                                    aria-describedby="dob-hint"
                                     value={dob}
                                     onChange={(e) => setDob(e.target.value)}
                                     required
@@ -263,7 +347,7 @@ export default function LoginPage() {
                                     }}
                                 />
                             </div>
-                            <p style={styles.hint}>Your date of birth serves as your password.</p>
+                            <p id="dob-hint" style={styles.hint}>{dobMode === "manual" ? "Type DDMMYYYY or DD/MM/YYYY, or choose Use calendar." : "Choose a date, or select Type DOB to enter it manually."} Your date of birth serves as your password.</p>
                         </motion.div>
 
                         {/* Error */}

@@ -30,6 +30,7 @@ model User {
   assignedSite   Site?   @relation("SupervisorSite", fields: [assignedSiteId], references: [id])
   created_sites  Site[]  @relation("SiteCreator")
   attendances    Attendance[]
+  sessions       Session[]
 
   @@map("users")
 }
@@ -227,6 +228,10 @@ model Attendance {
   checkOutSiteId    String?  @db.Uuid
   checkOutSite      Site?    @relation("CheckOutSite", fields: [checkOutSiteId], references: [id])
 
+  // Nullable for pre-ERP-102 history; new requests always supply an intent UUID.
+  checkInRequestId  String? @db.Uuid
+  checkOutRequestId String? @db.Uuid
+
   checkInTime       DateTime @default(now())
   checkOutTime      DateTime?
 
@@ -245,6 +250,9 @@ model Attendance {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
+  @@unique([userId, checkInRequestId], map: "attendances_userId_checkInRequestId_key")
+  @@unique([userId, checkOutRequestId], map: "attendances_userId_checkOutRequestId_key")
+  // The one-open-session partial unique index is maintained by the ERP-102 SQL migration.
   @@index([userId])
   @@index([siteId])
   @@index([checkInSiteId])
@@ -253,4 +261,36 @@ model Attendance {
   @@index([checkInTime])
   @@index([checkOutTime])
   @@map("attendances")
+}
+
+enum SessionStatus {
+  ACTIVE
+  REVOKED
+}
+
+model Session {
+  id                  String        @id @default(uuid()) @db.Uuid
+  userId              Int
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // SHA-256 hex digest of the current opaque session token (never store raw secrets)
+  tokenHash           String        @unique @db.VarChar(64)
+  // SHA-256 hex digest of the immediately preceding rotated token, kept briefly
+  // to avoid false-positive revocation from simultaneous requests while detecting replay
+  previousTokenHash   String?       @db.VarChar(64)
+  previousTokenValidUntil DateTime?
+
+  deviceId            String?       @db.VarChar(128)
+  userAgent           String?       @db.VarChar(255)
+
+  status              SessionStatus @default(ACTIVE)
+  createdAt           DateTime      @default(now())
+  lastActivityAt      DateTime      @default(now())
+  lastRotatedAt       DateTime      @default(now())
+  revokedAt           DateTime?
+  revocationReason    String?       @db.VarChar(100)
+
+  @@index([userId, status])
+  @@index([previousTokenHash])
+  @@map("sessions")
 }

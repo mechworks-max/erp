@@ -95,7 +95,7 @@ export default function SuperAdminDashboard() {
                 <button className="mobile-menu-close" onClick={() => setIsMenuOpen(false)}>✕</button>
                 <div style={{ marginBottom: "24px", textAlign: "center" }}>
                     <div className="role-badge role-super" style={{ marginBottom: "12px" }}>⚡ Super Admin</div>
-                    <div style={{ color: "var(--text-muted)", fontSize: "14px" }}>Control Center</div>
+                    <div style={{ color: "var(--text-muted)", fontSize: "13px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Control Center</div>
                 </div>
 
                 <Link href="/superadmin/projects/progress" className="mobile-menu-link" onClick={() => setIsMenuOpen(false)}>
@@ -120,7 +120,7 @@ export default function SuperAdminDashboard() {
                     <span>👷</span> Worker Management
                 </Link>
 
-                <button className="mobile-menu-link" style={{ width: "100%", background: "rgba(248, 113, 113, 0.05)", borderColor: "rgba(248, 113, 113, 0.2)", color: "var(--danger)" }} onClick={handleLogout}>
+                <button className="mobile-menu-link" style={{ width: "100%", marginTop: "auto", background: "rgba(248, 113, 113, 0.05)", borderColor: "rgba(248, 113, 113, 0.2)", color: "var(--danger)" }} onClick={handleLogout}>
                     <span>🚪</span> Sign Out
                 </button>
             </div>

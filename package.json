@@ -8,6 +8,9 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
+    "test:attendance:unit": "node --test tests/attendance.test.js tests/attendance-report.test.js tests/attendance-export.test.js tests/attendance-download.test.js",
+    "test:attendance:db": "node --test tests/attendance.postgres.test.js",
+    "test:attendance": "node --test tests/attendance.test.js tests/attendance-report.test.js tests/attendance-export.test.js tests/attendance-download.test.js tests/attendance.postgres.test.js",
     "test:expenses:browser": "node --test tests/expense-filters.browser.test.js"
   },
   "dependencies": {
@@ -16,7 +19,9 @@
     "@capacitor/camera": "^8.2.3",
     "@capacitor/cli": "^8.5.0",
     "@capacitor/core": "^8.5.0",
+    "@capacitor/filesystem": "^8.1.7",
     "@capacitor/geolocation": "^8.2.2",
+    "@capacitor/share": "^8.0.4",
     "@imagekit/next": "^2.1.5",
     "@imagekit/nodejs": "^7.3.0",
     "@neondatabase/serverless": "^1.0.2",
@@ -27,6 +32,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "exceljs-community": "^5.4.0",
     "framer-motion": "^12.35.2",
     "imagekit": "^6.0.0",
     "imagekit-javascript": "^4.0.1",
@@ -47,6 +53,8 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.15",
+    "@electric-sql/pglite-socket": "0.0.20",
     "@tailwindcss/postcss": "^4",
     "dotenv": "^17.3.1",
     "eslint": "^9",
@@ -54,5 +62,13 @@
     "playwright": "1.65.1",
     "prisma": "^7.4.2",
     "tailwindcss": "^4"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
