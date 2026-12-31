@@ -1,0 +1,27 @@
+{
+  "command": "npm run review:erp106",
+  "exitCode": 0,
+  "passed": 11,
+  "failed": 0,
+  "screenshots": 13,
+  "recording": {
+    "file": "expense-audit-review.webm",
+    "bytes": 3668725,
+    "duration": "00:00:25.32",
+    "validation": "Complete WebM demux/remux succeeded"
+  },
+  "manualSetupHttpStatus": 200,
+  "stopHelperExitCode": 0,
+  "services": [
+    {
+      "port": 3107,
+      "active": false
+    },
+    {
+      "port": 55437,
+      "active": false
+    }
+  ],
+  "reviewBuildCompiler": "webpack",
+  "nativeAndroidVerified": false
+}

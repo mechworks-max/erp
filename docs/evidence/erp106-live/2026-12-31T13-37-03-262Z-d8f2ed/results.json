@@ -1,0 +1,188 @@
+{
+  "runId": "2026-12-31T13-37-03-262Z-d8f2ed",
+  "realApi": true,
+  "database": {
+    "host": "127.0.0.1",
+    "port": 55437,
+    "name": "erp106_review"
+  },
+  "passed": 11,
+  "failed": 0,
+  "tests": [
+    {
+      "test": "Reject without remark",
+      "status": "PASS",
+      "httpStatus": 400,
+      "unchangedStatus": "PENDING_PM",
+      "historyCount": 0
+    },
+    {
+      "test": "Reject with remark",
+      "status": "REJECTED",
+      "historyCount": 1
+    },
+    {
+      "test": "Direct Approve without remark",
+      "status": "PASS",
+      "httpStatus": 400,
+      "unchangedStatus": "PENDING_PM",
+      "historyCount": 0
+    },
+    {
+      "test": "Direct Approve with remark",
+      "status": "APPROVED",
+      "historyCount": 1
+    },
+    {
+      "test": "Open Action History",
+      "status": "PASS",
+      "fields": [
+        "actor",
+        "role",
+        "action",
+        "previous/new status",
+        "remark",
+        "timestamp"
+      ]
+    },
+    {
+      "test": "Refresh and reopen details",
+      "status": "PASS",
+      "savedHistoryId": 10
+    },
+    {
+      "test": "Repeat action",
+      "status": "PASS",
+      "httpStatus": 400,
+      "historyCount": 1
+    },
+    {
+      "test": "Mark as Paid",
+      "status": "PAID",
+      "optionalRemark": true,
+      "historyCount": 1
+    },
+    {
+      "test": "Budget override without remark",
+      "status": "PASS",
+      "httpStatus": 400,
+      "unchangedStatus": "PENDING_PM",
+      "historyCount": 0
+    },
+    {
+      "test": "Budget override with remark",
+      "status": "PENDING_ADMIN",
+      "budgetOverride": true,
+      "historyCount": 1
+    },
+    {
+      "test": "Unauthorized account",
+      "status": "PASS",
+      "actionHttpStatus": 403,
+      "historyHttpStatus": 404,
+      "unchangedHistoryCount": 0
+    }
+  ],
+  "snapshots": {
+    "rejectBefore": {
+      "status": "PENDING_PM",
+      "version": 0,
+      "history": []
+    },
+    "rejectAfter": {
+      "status": "REJECTED",
+      "version": 1,
+      "history": [
+        {
+          "id": 9,
+          "request_id": 54,
+          "version": 1,
+          "action": "REJECT",
+          "previous_status": "PENDING_PM",
+          "new_status": "REJECTED",
+          "remarks": "ERP106 TEST: invoice mismatch",
+          "actor_id": 2,
+          "actor_role": "PROJECT_MANAGER",
+          "created_at": "2026-12-31T13:37:23.060Z",
+          "budget_override": false,
+          "details": null
+        }
+      ]
+    },
+    "directBefore": {
+      "status": "PENDING_PM",
+      "version": 0,
+      "history": []
+    },
+    "directAfter": {
+      "status": "APPROVED",
+      "version": 1,
+      "history": [
+        {
+          "id": 10,
+          "request_id": 55,
+          "version": 1,
+          "action": "DIRECT_APPROVE",
+          "previous_status": "PENDING_PM",
+          "new_status": "APPROVED",
+          "remarks": "ERP106 TEST: urgent purchase reviewed",
+          "actor_id": 1,
+          "actor_role": "SUPER_ADMIN",
+          "created_at": "2026-12-31T13:37:36.409Z",
+          "budget_override": false,
+          "details": null
+        }
+      ]
+    },
+    "paidBefore": {
+      "status": "APPROVED",
+      "version": 0,
+      "history": []
+    },
+    "paidAfter": {
+      "status": "PAID",
+      "version": 1,
+      "history": [
+        {
+          "id": 11,
+          "request_id": 57,
+          "version": 1,
+          "action": "MARK_PAID",
+          "previous_status": "APPROVED",
+          "new_status": "PAID",
+          "remarks": null,
+          "actor_id": 1,
+          "actor_role": "SUPER_ADMIN",
+          "created_at": "2026-12-31T13:37:47.211Z",
+          "budget_override": false,
+          "details": null
+        }
+      ]
+    },
+    "budgetBefore": {
+      "status": "PENDING_PM",
+      "version": 0,
+      "history": []
+    },
+    "budgetAfter": {
+      "status": "PENDING_ADMIN",
+      "version": 1,
+      "history": [
+        {
+          "id": 12,
+          "request_id": 56,
+          "version": 1,
+          "action": "APPROVE",
+          "previous_status": "PENDING_PM",
+          "new_status": "PENDING_ADMIN",
+          "remarks": "ERP106 TEST: additional allocation approved",
+          "actor_id": 2,
+          "actor_role": "PROJECT_MANAGER",
+          "created_at": "2026-12-31T13:38:05.654Z",
+          "budget_override": true,
+          "details": null
+        }
+      ]
+    }
+  }
+}

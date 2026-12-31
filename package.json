@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "review:erp106": "node verification/erp106-review.mjs",
+    "review:erp106:stop": "node verification/erp106-stop.mjs",
     "test:expenses:db": "node --test tests/expense-actions.postgres.test.js",
     "test:expenses:history": "node --test tests/expense-history.browser.test.js",
     "dev": "next dev",

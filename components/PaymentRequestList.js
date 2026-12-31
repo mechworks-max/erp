@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Toast from "./Toast";
 import ExpenseDetailModal from "./ExpenseDetailModal";
@@ -1023,11 +1024,11 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                 const pct = Math.min(((bd.currentExpenses + bd.approvingAmount) / bd.allocatedBudget) * 100, 150);
                 const spentPct = Math.min((bd.currentExpenses / bd.allocatedBudget) * 100, 100);
                 const overflowPct = Math.min(pct - spentPct, 100 - spentPct);
-                return (
+                return createPortal(
                     <div style={{
                         position: "fixed",
                         inset: 0,
-                        zIndex: 9999,
+                        zIndex: 100000,
                         display: "flex",
                         alignItems: "flex-start",
                         justifyContent: "center",
@@ -1136,7 +1137,7 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                                 </p>
                             </div>
                         </div>
-                    </div>
+                    </div>, document.body
                 );
             })()}
         </div>
