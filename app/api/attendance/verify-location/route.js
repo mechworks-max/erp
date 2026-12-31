@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { calculateDistance } from "@/lib/geolocation";
+import { validateAttendanceLocation, AttendanceError, activeAttendanceSiteWhere } from "@/lib/attendance";
 
 export async function POST(req) {
     try {
@@ -11,21 +12,11 @@ export async function POST(req) {
         }
 
         const body = await req.json();
-        const { latitude, longitude, accuracy } = body;
-
-        if (!latitude || !longitude || accuracy == null) {
-            return NextResponse.json({ success: false, message: "Missing location data" }, { status: 400 });
-        }
-
-        if (accuracy > 20) {
-            return NextResponse.json({
-                success: false,
-                message: "GPS accuracy too low. Please move to an open area."
-            }, { status: 400 });
-        }
+        // Preserve this older endpoint's approved 20m limit and Supervisor-only role.
+        const { latitude, longitude } = validateAttendanceLocation(body, 20);
 
         const sites = await prisma.site.findMany({
-            where: { status: "ACTIVE" }
+            where: activeAttendanceSiteWhere()
         });
 
         let matchedSite = null;
@@ -45,6 +36,7 @@ export async function POST(req) {
         }
 
     } catch (error) {
+        if (error instanceof AttendanceError) return NextResponse.json({ success: false, code: error.code, message: error.message }, { status: error.status });
         console.error("Verify location error:", error);
         return NextResponse.json({ success: false, message: "Server error" }, { status: 500 });
     }

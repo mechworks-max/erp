@@ -1,22 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getUser, hasRole } from "@/lib/auth";
+import { getISTAttendanceDayBounds } from "@/lib/attendance-time";
+import { getISTHour } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
     try {
         const user = await getUser();
-        if (!user || (!hasRole(user, "SUPERADMIN") && !hasRole(user, "ADMIN"))) {
+        if (!user || !hasRole(user, ["SUPER_ADMIN", "SUPERADMIN", "ADMIN"])) {
             return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
         }
 
-        // We want stats for today
-        const startOfDay = new Date();
-        startOfDay.setHours(0, 0, 0, 0);
-
-        const endOfDay = new Date();
-        endOfDay.setHours(23, 59, 59, 999);
+        const { start: startOfDay, end: endOfDay } = getISTAttendanceDayBounds();
 
         // 1. Total Supervisors
         const totalSupervisors = await prisma.user.count({
@@ -26,12 +23,13 @@ export async function GET() {
         // 2. Attendance Records Today
         const attendancesToday = await prisma.attendance.findMany({
             where: {
+                user: { role: "SUPERVISOR" },
                 checkInTime: {
                     gte: startOfDay,
-                    lte: endOfDay
+                    lt: endOfDay
                 }
             },
-            include: { user: true, checkInSite: true }
+            include: { user: { select: { id: true, name: true, role: true, phone: true } }, checkInSite: true }
         });
 
         const presentTodayIds = new Set(attendancesToday.map(a => a.userId));
@@ -64,7 +62,7 @@ export async function GET() {
 
             const checkInDate = new Date(record.checkInTime);
             // Example: Late check in is after 10 AM local time
-            if (checkInDate.getHours() >= 10) {
+            if (getISTHour(checkInDate) >= 10) {
                 lateCheckIns++;
             }
         });

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
+import { normalizeLoginDob } from "@/lib/login-dob";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -15,8 +16,6 @@ export default function LoginPage() {
     const [verifyError, setVerifyError] = useState("");
 
     const verifyExistingSession = useCallback(async () => {
-        setCheckingAuth(true);
-        setVerifyError("");
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8000);
 
@@ -55,12 +54,18 @@ export default function LoginPage() {
     }, [router]);
 
     useEffect(() => {
-        verifyExistingSession();
+        const timer = setTimeout(() => { void verifyExistingSession(); }, 0);
+        return () => clearTimeout(timer);
     }, [verifyExistingSession]);
 
     const handleLogin = async (e) => {
         e.preventDefault();
         setError("");
+        const loginDob = normalizeLoginDob(dob);
+        if (!loginDob) {
+            setError("Enter a valid date of birth as DDMMYYYY or DD/MM/YYYY.");
+            return;
+        }
         setLoading(true);
 
         try {
@@ -69,7 +74,7 @@ export default function LoginPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     phone,
-                    dob: dob.split("-").reverse().join("")
+                    dob: loginDob
                 }),
             });
 
@@ -142,7 +147,11 @@ export default function LoginPage() {
                         </p>
                         <button
                             type="button"
-                            onClick={verifyExistingSession}
+                            onClick={() => {
+                                setCheckingAuth(true);
+                                setVerifyError("");
+                                verifyExistingSession();
+                            }}
                             style={{
                                 padding: "10px 24px",
                                 backgroundColor: "#2563eb",
@@ -301,12 +310,17 @@ export default function LoginPage() {
 
                         {/* DOB */}
                         <motion.div style={styles.field} variants={fadeUp}>
-                            <label style={styles.label}>Date of Birth</label>
+                            <label htmlFor="dob" style={styles.label}>Date of Birth</label>
                             <div className="input-wrap" style={styles.inputWrap}>
                                 <span style={styles.inputIcon}>📅</span>
                                 <input
                                     id="dob"
-                                    type="date"
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="bday"
+                                    placeholder="DDMMYYYY, e.g. 01011980"
+                                    maxLength={10}
+                                    aria-describedby="dob-hint"
                                     value={dob}
                                     onChange={(e) => setDob(e.target.value)}
                                     required
@@ -316,7 +330,7 @@ export default function LoginPage() {
                                     }}
                                 />
                             </div>
-                            <p style={styles.hint}>Your date of birth serves as your password.</p>
+                            <p id="dob-hint" style={styles.hint}>Type DDMMYYYY or DD/MM/YYYY. Your date of birth serves as your password.</p>
                         </motion.div>
 
                         {/* Error */}
