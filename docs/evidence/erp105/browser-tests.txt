@@ -1,0 +1,16 @@
+> solar@0.1.0 test:expenses:browser
+> node --test tests/expense-filters.browser.test.js
+
+✔ manager-approvals: desktop/mobile layout, combinations, empty results, reset and baseline (28106.4842ms)
+✔ admin-approvals: desktop/mobile layout, combinations, empty results, reset and baseline (8651.3471ms)
+✔ expense-management: desktop/mobile layout, combinations, empty results, reset and baseline (6964.9126ms)
+✔ payment-history: desktop/mobile layout, combinations, empty results, reset and baseline (11130.2118ms)
+✔ selected filters survive approval/payment, delayed refresh and switching filters during the delay (6602.2725ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64803.2937

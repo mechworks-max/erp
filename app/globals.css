@@ -417,6 +417,8 @@ body {
   flex-direction: column;
   padding: 80px 24px 24px;
   gap: 12px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   transform: translateX(100%);
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -494,6 +496,44 @@ body {
   .glass-card {
     padding: 16px !important;
     border-radius: var(--radius-lg);
+  }
+}
+
+/* Shared geometry only: each expense screen keeps its own filter semantics. */
+.expense-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+}
+
+.expense-filter-field {
+  display: flex;
+  flex: 0 1 300px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.expense-filter-field .input-field {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 10px 16px;
+}
+
+.expense-filter-reset {
+  height: 46px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .expense-filter-field,
+  .expense-filter-reset {
+    flex-basis: 100%;
+    width: 100%;
   }
 }
 

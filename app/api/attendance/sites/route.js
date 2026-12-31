@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getUser } from "@/lib/auth";
+import { activeAttendanceSiteWhere, isAttendanceRole } from "@/lib/attendance";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
     try {
         const user = await getUser();
-        if (!user || (user.role !== "SUPERVISOR" && user.role !== "SUPER_ADMIN" && user.role !== "PROJECT_MANAGER")) {
+        if (!user || (!isAttendanceRole(user) && user.role !== "SUPER_ADMIN")) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
         const sites = await prisma.site.findMany({
-            where: { status: "ACTIVE" },
+            where: activeAttendanceSiteWhere(),
             select: { id: true, name: true },
             orderBy: { name: "asc" }
         });

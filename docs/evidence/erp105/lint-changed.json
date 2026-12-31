@@ -1,0 +1,26 @@
+{
+  "errorCount": 0,
+  "warningCount": 3,
+  "files": [
+    {
+      "file": "app/superadmin/history/page.js",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "file": "components/PaymentRequestList.js",
+      "errors": 0,
+      "warnings": 2
+    },
+    {
+      "file": "lib/use-expense-filters.js",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "file": "tests/expense-filters.browser.test.js",
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}

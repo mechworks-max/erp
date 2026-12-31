@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+
 import { createPortal } from "react-dom";
+import { useState, useEffect, useRef, useId } from "react";
 import Link from "next/link";
 import Toast from "./Toast";
 import ExpenseDetailModal from "./ExpenseDetailModal";
 import useExpenseRemarks from "./useExpenseRemarks";
 import { formatDateDDMMYYYY } from "@/lib/utils";
+import useExpenseFilters from "@/lib/use-expense-filters";
 
 function ScrollSentinel({ onReachBottom }) {
     const ref = useRef(null);
@@ -28,16 +30,16 @@ function ScrollSentinel({ onReachBottom }) {
 }
 
 export default function PaymentRequestList({ refreshTrigger, role, limit = null, showFilter = false }) {
+    const filterId = useId();
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
     const [toasts, setToasts] = useState([]);
     const { requestRemarks, remarksDialog } = useExpenseRemarks();
     const [lastActionTimes, setLastActionTimes] = useState({}); // { "id-action": timestamp }
     const [projects, setProjects] = useState([]);
-    const [selectedProjectId, setSelectedProjectId] = useState(null);
-    const [statusFilter, setStatusFilter] = useState(
+    const { selectedProjectId, setSelectedProjectId, statusFilter, setStatusFilter } = useExpenseFilters(
         role === "PROJECT_MANAGER" ? "PENDING_PM" : role === "SUPER_ADMIN" ? "PENDING_ADMIN" : "ALL"
-    ); // Explicit states
+    );
     const [actionInProgress, setActionInProgress] = useState(null); // Track which request is being processed
     const [showAll, setShowAll] = useState(false); // For "View More" functionality
     const [expandedNotes, setExpandedNotes] = useState({}); // { requestId: boolean }
@@ -486,12 +488,12 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
             <h2 className="section-title">{role === "SUPERVISOR" || role === "MANAGER_OWN_REQUESTS" ? "Recent Requests" : "Pending Approvals"}</h2>
 
             {(role === "SUPER_ADMIN" || role === "PROJECT_MANAGER" || role === "MANAGER_OWN_REQUESTS" || (showFilter && role === "SUPERVISOR")) && (
-                <div style={{ display: "flex", gap: "16px", marginBottom: "20px", flexWrap: "wrap" }}>
-                    <div>
-                        <label className="stat-label">Filter by Project</label>
+                <div className="expense-filters" style={{ marginBottom: "20px" }}>
+                    <div className="expense-filter-field">
+                        <label className="stat-label" htmlFor={`${filterId}-project`}>Filter by Project</label>
                         <select
+                            id={`${filterId}-project`}
                             className="input-field"
-                            style={{ maxWidth: "300px", marginTop: "8px" }}
                             value={selectedProjectId || ""}
                             onChange={(e) => setSelectedProjectId(e.target.value ? parseInt(e.target.value) : null)}
                             disabled={loading}
@@ -503,11 +505,11 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                         </select>
                     </div>
                     {(role === "SUPER_ADMIN" || role === "PROJECT_MANAGER") && (
-                        <div>
-                            <label className="stat-label">Filter by Status</label>
+                        <div className="expense-filter-field">
+                            <label className="stat-label" htmlFor={`${filterId}-status`}>Filter by Status</label>
                             <select
+                                id={`${filterId}-status`}
                                 className="input-field"
-                                style={{ maxWidth: "250px", marginTop: "8px" }}
                                 value={statusFilter}
                                 onChange={(e) => setStatusFilter(e.target.value)}
                                 disabled={loading}
@@ -521,6 +523,10 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                             </select>
                         </div>
                     )}
+                    <button type="button" className="btn-ghost expense-filter-reset" disabled={loading} onClick={() => {
+                        setSelectedProjectId(null);
+                        setStatusFilter(role === "PROJECT_MANAGER" ? "PENDING_PM" : role === "SUPER_ADMIN" ? "PENDING_ADMIN" : "ALL");
+                    }}>Reset</button>
                 </div>
             )}
 
