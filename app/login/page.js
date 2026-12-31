@@ -4,12 +4,14 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import { normalizeLoginDob } from "@/lib/login-dob";
+import { CalendarDays, Pencil } from "lucide-react";
+import { loginDobInputValue, normalizeLoginDob } from "@/lib/login-dob";
 
 export default function LoginPage() {
     const router = useRouter();
     const [phone, setPhone] = useState("");
     const [dob, setDob] = useState("");
+    const [dobMode, setDobMode] = useState("calendar");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [checkingAuth, setCheckingAuth] = useState(true);
@@ -310,13 +312,28 @@ export default function LoginPage() {
 
                         {/* DOB */}
                         <motion.div style={styles.field} variants={fadeUp}>
-                            <label htmlFor="dob" style={styles.label}>Date of Birth</label>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                                <label htmlFor="dob" style={styles.label}>Date of Birth</label>
+                                <button
+                                    type="button"
+                                    aria-controls="dob"
+                                    onClick={() => {
+                                        const nextMode = dobMode === "manual" ? "calendar" : "manual";
+                                        setDob(loginDobInputValue(dob, nextMode));
+                                        setDobMode(nextMode);
+                                    }}
+                                    style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "8px", border: 0, background: "transparent", color: "#2563eb", cursor: "pointer" }}
+                                >
+                                    {dobMode === "manual" ? <CalendarDays size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
+                                    {dobMode === "manual" ? "Use calendar" : "Type DOB"}
+                                </button>
+                            </div>
                             <div className="input-wrap" style={styles.inputWrap}>
                                 <span style={styles.inputIcon}>📅</span>
                                 <input
                                     id="dob"
-                                    type="text"
-                                    inputMode="numeric"
+                                    type={dobMode === "manual" ? "text" : "date"}
+                                    inputMode={dobMode === "manual" ? "numeric" : undefined}
                                     autoComplete="bday"
                                     placeholder="DDMMYYYY, e.g. 01011980"
                                     maxLength={10}
@@ -330,7 +347,7 @@ export default function LoginPage() {
                                     }}
                                 />
                             </div>
-                            <p id="dob-hint" style={styles.hint}>Type DDMMYYYY or DD/MM/YYYY. Your date of birth serves as your password.</p>
+                            <p id="dob-hint" style={styles.hint}>{dobMode === "manual" ? "Type DDMMYYYY or DD/MM/YYYY, or choose Use calendar." : "Choose a date, or select Type DOB to enter it manually."} Your date of birth serves as your password.</p>
                         </motion.div>
 
                         {/* Error */}

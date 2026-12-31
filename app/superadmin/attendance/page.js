@@ -8,7 +8,7 @@ import ShimmerLoader from "@/components/ShimmerLoader";
 import { formatTimeIST } from "@/lib/utils";
 import { getISTAttendanceDateKey } from "@/lib/attendance-time";
 import { attendancePercentageLabel } from "@/lib/attendance-report";
-import { attendanceReportQuery, saveAttendanceDownload } from "@/lib/attendance-download";
+import { attendanceReportQuery, readAttendanceExportResponse, saveAttendanceDownload } from "@/lib/attendance-download";
 
 export default function SuperadminAttendancePage() {
     const router = useRouter();
@@ -95,11 +95,11 @@ export default function SuperadminAttendancePage() {
         setExporting(true);
         try {
             const query = attendanceReportQuery({ month: filterMonth, year: filterYear, siteId: filterSiteId, role: filterRole, name: filterName, status: filterStatus });
-            const res = await fetch(`/api/attendance/admin/export?${query}`, { cache: "no-store" });
-            if (res.status === 401) { router.push("/login"); return; }
-            if (!res.ok) throw new Error((await res.json()).error || "Export failed");
-            await saveAttendanceDownload(await res.blob(), `MECHWORKS_Attendance_${filterYear}_${String(filterMonth).padStart(2, "0")}.xlsx`);
+            const res = await fetch(`/api/attendance/admin/export?${query}`, { cache: "no-store", credentials: "same-origin" });
+            const workbook = await readAttendanceExportResponse(res);
+            await saveAttendanceDownload(workbook, `MECHWORKS_Attendance_${filterYear}_${String(filterMonth).padStart(2, "0")}.xlsx`);
         } catch (error) {
+            if (error.status === 401) { router.push("/login"); return; }
             toast.error(error.message || "Could not download attendance export");
         } finally {
             setExporting(false);
