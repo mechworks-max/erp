@@ -1,9 +1,12 @@
 "use client";
 
+
+import { createPortal } from "react-dom";
 import { useState, useEffect, useRef, useId } from "react";
 import Link from "next/link";
 import Toast from "./Toast";
 import ExpenseDetailModal from "./ExpenseDetailModal";
+import useExpenseRemarks from "./useExpenseRemarks";
 import { formatDateDDMMYYYY } from "@/lib/utils";
 import useExpenseFilters from "@/lib/use-expense-filters";
 
@@ -31,6 +34,7 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
     const [toasts, setToasts] = useState([]);
+    const { requestRemarks, remarksDialog } = useExpenseRemarks();
     const [lastActionTimes, setLastActionTimes] = useState({}); // { "id-action": timestamp }
     const [projects, setProjects] = useState([]);
     const { selectedProjectId, setSelectedProjectId, statusFilter, setStatusFilter } = useExpenseFilters(
@@ -153,7 +157,7 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
         return `${req.project_id}-${dateKey}-${req.status}`;
     };
 
-    const handleAction = async (id, action, isClubbed = false, requestIds = [], projectId = null, currentPct = 0, isSubRequest = false, overrideBudget = false) => {
+    const handleAction = async (id, action, isClubbed = false, requestIds = [], projectId = null, currentPct = 0, isSubRequest = false, overrideBudget = false, remarks = null) => {
         // id is used for the key (e.g., 'group-1-date' for clubbed)
         const actionKey = `${id}-${action}`;
         const now = Date.now();
@@ -175,6 +179,19 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
             return;
         }
 
+        if (remarks === null) {
+            const targetIds = isClubbed && requestIds.length ? requestIds : [id];
+            const known = [...requests, ...requests.flatMap(r => r.subRequests || []),
+                ...Object.values(loadedSubRequests).flat(), ...(selectedRequest ? [selectedRequest.request] : [])];
+            const direct = role === "SUPER_ADMIN" && action === "approve" && known.some(r =>
+                (r.status === "PENDING_PM" && targetIds.includes(r.id)) ||
+                (r.directApprovableRequestIds || []).some(rid => targetIds.includes(rid)));
+            remarks = await requestRemarks({ required: action === "reject" || direct || overrideBudget,
+                initialValue: pmNotes[id], title: "Expense action remarks" });
+            if (remarks === null) return false;
+        }
+        body.remarks = remarks;
+
         // Auto-save note if present
         if (pmNotes[id]) {
             const success = await handleSavePMNote(id, projectId, currentPct, true);
@@ -185,6 +202,7 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
         }
 
         setActionInProgress(id);
+        let succeeded = false;
 
         try {
             // If clubbed, join IDs into a comma-separated string for the bulk-enabled APIs
@@ -194,13 +212,14 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body)
             });
+            const responseData = await res.json().catch(() => ({}));
 
             if (res.status === 409) {
-                const data = await res.json();
+                const data = responseData;
                 if (data.error === "BUDGET_EXCEEDED") {
                     setBudgetDialog({
                         pendingArgs: [id, action, isClubbed, requestIds, projectId, currentPct, isSubRequest],
-                        budgetData: data
+                        budgetData: data, remarks
                     });
                     setActionInProgress(null);
                     return;
@@ -208,11 +227,10 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
             }
 
             if (res.ok) {
+                succeeded = true;
                 setLastActionTimes(prev => ({ ...prev, [actionKey]: now }));
 
                 // Read response body to detect bypass approvals
-                let responseData = {};
-                try { responseData = await res.json(); } catch (_) {}
                 const wasBypass = action === "approve" &&
                     Array.isArray(responseData.bypassedIds) &&
                     responseData.bypassedIds.length > 0;
@@ -260,7 +278,7 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                 setTimeout(() => refreshRequests.current?.(), 1000);
 
             } else {
-                addToast("Action Failed", "Something went wrong while processing the request.", "error");
+                addToast("Action Failed", responseData.error || "Something went wrong while processing the request.", "error");
             }
         } catch (err) {
             console.error(err);
@@ -268,18 +286,22 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
         } finally {
             setActionInProgress(null);
         }
+        return succeeded;
     };
 
     const handleBudgetOverride = async () => {
         if (!budgetDialog) return;
         const [id, action, isClubbed, requestIds, projectId, currentPct, isSubRequest] = budgetDialog.pendingArgs;
+        const remarks = await requestRemarks({ required: true, initialValue: budgetDialog.remarks, title: "Budget override remarks" });
+        if (remarks === null) return;
         setBudgetDialog(null);
-        await handleAction(id, action, isClubbed, requestIds, projectId, currentPct, isSubRequest, true);
+        await handleAction(id, action, isClubbed, requestIds, projectId, currentPct, isSubRequest, true, remarks);
     };
 
     // Handle approve/reject fired from inside the ExpenseDetailModal
     const handleModalAction = async (sub, groupKey, action, progressPct) => {
-        await handleAction(sub.id, action, false, [], sub.project_id, progressPct, true);
+        const succeeded = await handleAction(sub.id, action, false, [], sub.project_id, progressPct, true);
+        if (!succeeded) return;
         // Close modal after action (success or failure — handleAction shows a toast either way)
         setSelectedRequest(null);
         // Also sync loadedSubRequests so the accordion body reflects the change immediately
@@ -291,15 +313,24 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
 
     // Handle partial (per-material) approval from inside the ExpenseDetailModal
     const handlePartialApprove = async (requestId, approvedMaterialIds, rejectedMaterialIds) => {
+        let remarks = await requestRemarks({ required: rejectedMaterialIds.length > 0, title: "Material decision remarks" });
+        if (remarks === null) throw new Error("Action cancelled");
         try {
-            const res = await fetch(`/api/payment-requests/${requestId}/approve-partial`, {
+            const send = (overrideBudget = false) => fetch(`/api/payment-requests/${requestId}/approve-partial`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ approvedMaterialIds, rejectedMaterialIds })
+                body: JSON.stringify({ approvedMaterialIds, rejectedMaterialIds, remarks, overrideBudget })
             });
+            let res = await send();
+            let data = await res.json().catch(() => ({}));
+            if (res.status === 409 && data.error === "BUDGET_EXCEEDED") {
+                remarks = await requestRemarks({ required: true, initialValue: remarks, title: "Budget exceeded: override remarks" });
+                if (remarks === null) throw new Error("Action cancelled");
+                res = await send(true);
+                data = await res.json().catch(() => ({}));
+            }
 
             if (res.ok) {
-                const data = await res.json();
                 const action = data.action;
 
                 if (action === "full_approve") {
@@ -324,12 +355,14 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                 // Refresh the list
                 setTimeout(() => refreshRequests.current?.(), 800);
             } else {
-                addToast("Action Failed", "Something went wrong while processing the request.", "error");
+                addToast("Action Failed", data.error || "Something went wrong while processing the request.", "error");
                 throw new Error("API error");
             }
         } catch (err) {
-            console.error("Partial approve error:", err);
-            addToast("Network Error", "Unable to connect to the server.", "error");
+            if (err.message !== "Action cancelled" && err.message !== "API error") {
+                console.error("Partial approve error:", err);
+                addToast("Network Error", "Unable to connect to the server.", "error");
+            }
             throw err;
         }
     };
@@ -451,6 +484,7 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                 }
             `}</style>
             <Toast toasts={toasts} />
+            {remarksDialog}
             <h2 className="section-title">{role === "SUPERVISOR" || role === "MANAGER_OWN_REQUESTS" ? "Recent Requests" : "Pending Approvals"}</h2>
 
             {(role === "SUPER_ADMIN" || role === "PROJECT_MANAGER" || role === "MANAGER_OWN_REQUESTS" || (showFilter && role === "SUPERVISOR")) && (
@@ -996,11 +1030,11 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                 const pct = Math.min(((bd.currentExpenses + bd.approvingAmount) / bd.allocatedBudget) * 100, 150);
                 const spentPct = Math.min((bd.currentExpenses / bd.allocatedBudget) * 100, 100);
                 const overflowPct = Math.min(pct - spentPct, 100 - spentPct);
-                return (
+                return createPortal(
                     <div style={{
                         position: "fixed",
                         inset: 0,
-                        zIndex: 9999,
+                        zIndex: 100000,
                         display: "flex",
                         alignItems: "flex-start",
                         justifyContent: "center",
@@ -1109,7 +1143,7 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                                 </p>
                             </div>
                         </div>
-                    </div>
+                    </div>, document.body
                 );
             })()}
         </div>

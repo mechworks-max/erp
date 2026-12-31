@@ -45,3 +45,9 @@ next-env.d.ts
 tmp/
 
 scripts/
+
+# Local ERP-106 review tools and generated evidence
+/verification/
+/docs/ERP-106-delivery.md
+/docs/evidence/erp106/
+/docs/evidence/erp106-live/

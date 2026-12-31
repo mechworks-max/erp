@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:expenses:db": "node --test tests/expense-actions.postgres.test.js",
+    "test:expenses:history": "node --test tests/expense-history.browser.test.js",
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",

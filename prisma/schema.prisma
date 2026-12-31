@@ -32,6 +32,8 @@ model User {
   attendances    Attendance[]
   sessions       Session[]
 
+  expense_actions PaymentActionLog[]
+
   @@map("users")
 }
 
@@ -110,7 +112,31 @@ model PaymentRequest {
   @@index([project_id, status])
   @@index([supervisor_id, status])
   @@index([pm_id, status])
+  action_version Int @default(0)
+  action_history PaymentActionLog[]
+
   @@map("payment_requests")
+}
+
+model PaymentActionLog {
+  id              Int           @id @default(autoincrement())
+  request_id      Int
+  request         PaymentRequest @relation(fields: [request_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  version         Int
+  action          String        @db.VarChar(40)
+  previous_status PaymentStatus?
+  new_status      PaymentStatus
+  remarks         String?       @db.Text
+  actor_id        Int
+  actor           User          @relation(fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor_role      String        @db.VarChar(30)
+  created_at      DateTime      @default(now()) @db.Timestamptz(3)
+  budget_override Boolean       @default(false)
+  details         Json?
+
+  @@unique([request_id, version])
+  @@index([request_id, created_at, id])
+  @@map("payment_action_logs")
 }
 
 model Material {
