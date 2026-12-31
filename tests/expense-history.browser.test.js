@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 
-const evidence = process.env.ERP106_EVIDENCE_DIR || 'docs/evidence/erp106';
+const evidence = process.env.ERP106_EVIDENCE_DIR || 'tmp/erp106-browser-evidence';
 const base = process.env.ERP106_BASE_URL || 'http://127.0.0.1:3106';
 if (!['localhost','127.0.0.1'].includes(new URL(base).hostname)) throw new Error('Use a loopback test server');
 await mkdir(evidence, { recursive: true });

@@ -1,5 +1,0 @@
-[
-  "Direct approval: required non-blank remarks, history rendering and escaped HTML passed",
-  "Rejection: required remarks submitted; failed action preserves details modal; genuine empty history displayed",
-  "Standard payment: optional remarks remain optional"
-]
