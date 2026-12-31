@@ -8,12 +8,14 @@ import ShimmerLoader from "@/components/ShimmerLoader";
 import TableShimmerLoader from "@/components/TableShimmerLoader";
 import CardShimmerLoader from "@/components/CardShimmerLoader";
 import { formatDateDDMMYYYY } from "@/lib/utils";
+import useExpenseFilters from "@/lib/use-expense-filters";
 
 export default function PaymentHistory() {
     const [requests, setRequests] = useState([]);
     const [projects, setProjects] = useState([]);
-    const [selectedProjectId, setSelectedProjectId] = useState(null);
-    const [statusFilter, setStatusFilter] = useState("ALL");
+    const { selectedProjectId, setSelectedProjectId, statusFilter, setStatusFilter } = useExpenseFilters(
+        "ALL", ["ALL", "PENDING_PM", "PENDING_ADMIN", "PAID", "REJECTED"]
+    );
     const [loading, setLoading] = useState(true);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const router = useRouter();
@@ -175,12 +177,12 @@ export default function PaymentHistory() {
                 </div>
 
                 <div className="no-print" style={{ marginBottom: "24px" }}>
-                    <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
-                        <div>
-                            <label className="stat-label">Filter by Project</label>
+                    <div className="expense-filters">
+                        <div className="expense-filter-field">
+                            <label className="stat-label" htmlFor="history-project">Filter by Project</label>
                             <select 
+                                id="history-project"
                                 className="input-field" 
-                                style={{ maxWidth: "300px", marginTop: "8px" }}
                                 value={selectedProjectId || ""}
                                 onChange={(e) => setSelectedProjectId(e.target.value ? parseInt(e.target.value) : null)}
                             >
@@ -190,11 +192,11 @@ export default function PaymentHistory() {
                                 ))}
                             </select>
                         </div>
-                        <div>
-                            <label className="stat-label">Filter by Status</label>
+                        <div className="expense-filter-field">
+                            <label className="stat-label" htmlFor="history-status">Filter by Status</label>
                             <select
+                                id="history-status"
                                 className="input-field"
-                                style={{ maxWidth: "250px", marginTop: "8px" }}
                                 value={statusFilter}
                                 onChange={(e) => setStatusFilter(e.target.value)}
                             >
@@ -205,6 +207,10 @@ export default function PaymentHistory() {
                                 <option value="REJECTED">Rejected</option>
                             </select>
                         </div>
+                        <button type="button" className="btn-ghost expense-filter-reset" onClick={() => {
+                            setSelectedProjectId(null);
+                            setStatusFilter("ALL");
+                        }}>Reset</button>
                     </div>
                 </div>
 

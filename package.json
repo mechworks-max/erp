@@ -10,7 +10,8 @@
     "lint": "eslint",
     "test:attendance:unit": "node --test tests/attendance.test.js tests/attendance-report.test.js tests/attendance-export.test.js tests/attendance-download.test.js",
     "test:attendance:db": "node --test tests/attendance.postgres.test.js",
-    "test:attendance": "node --test tests/attendance.test.js tests/attendance-report.test.js tests/attendance-export.test.js tests/attendance-download.test.js tests/attendance.postgres.test.js"
+    "test:attendance": "node --test tests/attendance.test.js tests/attendance-report.test.js tests/attendance-export.test.js tests/attendance-download.test.js tests/attendance.postgres.test.js",
+    "test:expenses:browser": "node --test tests/expense-filters.browser.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
@@ -58,6 +59,7 @@
     "dotenv": "^17.3.1",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "playwright": "1.65.1",
     "prisma": "^7.4.2",
     "tailwindcss": "^4"
   },

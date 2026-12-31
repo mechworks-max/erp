@@ -1,0 +1,66 @@
+{
+  "baselineCompared": true,
+  "snapshots": [
+    {
+      "project": "",
+      "status": "ALL",
+      "records": [
+        "Synthetic Alpha Site with a long project name\n• 24/12/2026\nREJECTED\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 23/12/2026\nPAID\nExpand ▼",
+        "Synthetic Beta\n• 23/12/2026\nPAID\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 22/12/2026\nAPPROVED\nExpand ▼",
+        "Synthetic Beta\n• 22/12/2026\nAPPROVED\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 21/12/2026\nPENDING ADMIN\nExpand ▼",
+        "Synthetic Beta\n• 21/12/2026\nPENDING ADMIN\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 20/12/2026\nPENDING PM\nExpand ▼",
+        "Synthetic Beta\n• 20/12/2026\nPENDING PM\nExpand ▼"
+      ]
+    },
+    {
+      "project": "1",
+      "status": "ALL",
+      "records": [
+        "Synthetic Alpha Site with a long project name\n• 24/12/2026\nREJECTED\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 23/12/2026\nPAID\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 22/12/2026\nAPPROVED\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 21/12/2026\nPENDING ADMIN\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 20/12/2026\nPENDING PM\nExpand ▼"
+      ]
+    },
+    {
+      "project": "",
+      "status": "PAID",
+      "records": [
+        "Synthetic Alpha Site with a long project name\n• 23/12/2026\nPAID\nExpand ▼",
+        "Synthetic Beta\n• 23/12/2026\nPAID\nExpand ▼"
+      ]
+    },
+    {
+      "project": "1",
+      "status": "PAID",
+      "records": [
+        "Synthetic Alpha Site with a long project name\n• 23/12/2026\nPAID\nExpand ▼"
+      ]
+    },
+    {
+      "project": "2",
+      "status": "REJECTED",
+      "records": [
+        "EMPTY"
+      ]
+    }
+  ],
+  "queries": [
+    "status=PENDING_PM",
+    "status=ALL",
+    "status=ALL&project=1",
+    "status=ALL",
+    "status=PAID",
+    "status=PAID&project=1",
+    "status=PAID&project=2",
+    "status=REJECTED&project=2",
+    "status=PENDING_PM",
+    "status=REJECTED&project=2",
+    "status=PENDING_PM"
+  ]
+}

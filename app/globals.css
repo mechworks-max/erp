@@ -499,6 +499,44 @@ body {
   }
 }
 
+/* Shared geometry only: each expense screen keeps its own filter semantics. */
+.expense-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+}
+
+.expense-filter-field {
+  display: flex;
+  flex: 0 1 300px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.expense-filter-field .input-field {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 10px 16px;
+}
+
+.expense-filter-reset {
+  height: 46px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .expense-filter-field,
+  .expense-filter-reset {
+    flex-basis: 100%;
+    width: 100%;
+  }
+}
+
 .section-title {
   font-size: 13px;
   font-weight: 600;
