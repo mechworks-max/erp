@@ -1,0 +1,120 @@
+> solar@0.1.0 build
+> prisma generate && next build
+
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma\schema.prisma.
+┌─────────────────────────────────────────────────────────┐
+│  Update available 7.4.2 -> 8.0.1                        │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+
+✔ Generated Prisma Client (v7.4.2) to .\node_modules\@prisma\client in 949ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+
+▲ Next.js 16.1.6 (Turbopack)
+- Environments: .env.local
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 25.0s
+  Running TypeScript ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/39) ...
+  Generating static pages using 9 workers (9/39)
+  Generating static pages using 9 workers (19/39)
+  Generating static pages using 9 workers (29/39)
+✓ Generating static pages using 9 workers (39/39) in 2.3s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/admin/attendance/stats
+├ ƒ /api/admin/sites
+├ ƒ /api/analytics/expense-heads
+├ ƒ /api/analytics/projects
+├ ƒ /api/attendance/admin
+├ ƒ /api/attendance/check-in
+├ ƒ /api/attendance/check-out
+├ ƒ /api/attendance/sites
+├ ƒ /api/attendance/status
+├ ƒ /api/attendance/verify-location
+├ ƒ /api/bills
+├ ƒ /api/bills/[id]
+├ ƒ /api/cron/auto-checkout
+├ ƒ /api/cron/process-reminders
+├ ƒ /api/login
+├ ƒ /api/logout
+├ ƒ /api/managers/suggestions
+├ ƒ /api/materials/[id]/delete-image
+├ ƒ /api/materials/stored
+├ ƒ /api/materials/suggestions
+├ ƒ /api/members
+├ ƒ /api/members/[id]
+├ ƒ /api/payment-requests
+├ ƒ /api/payment-requests/[id]
+├ ƒ /api/payment-requests/[id]/approve
+├ ƒ /api/payment-requests/[id]/approve-partial
+├ ƒ /api/payment-requests/[id]/mark-paid
+├ ƒ /api/payment-requests/[id]/reject
+├ ƒ /api/payment-requests/%5Bid%5D/approve
+├ ƒ /api/payment-requests/%5Bid%5D/reject
+├ ƒ /api/payment-requests/group-details
+├ ƒ /api/progress
+├ ƒ /api/projects
+├ ƒ /api/projects/[id]
+├ ƒ /api/projects/[id]/archived
+├ ƒ /api/projects/[id]/finish
+├ ƒ /api/projects/[id]/progress
+├ ƒ /api/projects/[id]/unarchive
+├ ƒ /api/projects/%5Bid%5D/archived
+├ ƒ /api/projects/%5Bid%5D/finish
+├ ƒ /api/projects/progress/[id]
+├ ƒ /api/reminders
+├ ƒ /api/test
+├ ƒ /api/upload-auth
+├ ƒ /api/verify
+├ ƒ /api/workers
+├ ƒ /api/workers/[id]
+├ ƒ /api/workers/search
+├ ○ /login
+├ ○ /manager/analytics/expense-heads
+├ ○ /manager/attendance
+├ ○ /manager/dashboard
+├ ○ /manager/dashboard/add-expense
+├ ○ /manager/dashboard/approvals
+├ ƒ /manager/dashboard/edit-expense/[id]
+├ ○ /manager/dashboard/requests
+├ ○ /manager/projects/progress
+├ ƒ /manager/workers
+├ ○ /superadmin/analytics/expense-heads
+├ ○ /superadmin/attendance
+├ ○ /superadmin/dashboard
+├ ○ /superadmin/dashboard/approvals
+├ ○ /superadmin/dashboard/projects
+├ ○ /superadmin/gallery
+├ ○ /superadmin/history
+├ ○ /superadmin/members
+├ ○ /superadmin/projects/all
+├ ○ /superadmin/projects/progress
+├ ○ /superadmin/sites
+├ ƒ /superadmin/workers
+├ ○ /supervisor/attendance
+├ ○ /supervisor/dashboard
+├ ○ /supervisor/dashboard/add-expense
+├ ƒ /supervisor/dashboard/edit-expense/[id]
+├ ○ /supervisor/dashboard/progress
+├ ○ /supervisor/dashboard/requests
+└ ○ /unauthorized
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand

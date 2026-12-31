@@ -1,0 +1,65 @@
+{
+  "baselineCompared": true,
+  "snapshots": [
+    {
+      "project": "",
+      "status": "ALL",
+      "records": [
+        "24/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item REJECTED (x1)₹40REJECTED",
+        "23/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item PAID (x1)₹40PAID",
+        "23/12/2026Synthetic BetaSynthetic user 2Synthetic managerSynthetic item PAID (x1)₹40PAID",
+        "22/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item APPROVED (x1)₹40APPROVED",
+        "22/12/2026Synthetic BetaSynthetic user 2Synthetic managerSynthetic item APPROVED (x1)₹40APPROVED",
+        "21/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item PENDING_ADMIN (x1)₹40PENDING ADMIN",
+        "21/12/2026Synthetic BetaSynthetic user 2Synthetic managerSynthetic item PENDING_ADMIN (x1)₹40PENDING ADMIN",
+        "20/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item PENDING_PM (x1)₹40PENDING PM",
+        "20/12/2026Synthetic BetaSynthetic user 2Synthetic managerSynthetic item PENDING_PM (x1)₹40PENDING PM"
+      ]
+    },
+    {
+      "project": "1",
+      "status": "ALL",
+      "records": [
+        "24/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item REJECTED (x1)₹40REJECTED",
+        "23/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item PAID (x1)₹40PAID",
+        "22/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item APPROVED (x1)₹40APPROVED",
+        "21/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item PENDING_ADMIN (x1)₹40PENDING ADMIN",
+        "20/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item PENDING_PM (x1)₹40PENDING PM"
+      ]
+    },
+    {
+      "project": "",
+      "status": "PAID",
+      "records": [
+        "23/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item PAID (x1)₹40PAID",
+        "23/12/2026Synthetic BetaSynthetic user 2Synthetic managerSynthetic item PAID (x1)₹40PAID"
+      ]
+    },
+    {
+      "project": "1",
+      "status": "PAID",
+      "records": [
+        "23/12/2026Synthetic Alpha Site with a long project nameSynthetic user 1Synthetic managerSynthetic item PAID (x1)₹40PAID"
+      ]
+    },
+    {
+      "project": "2",
+      "status": "REJECTED",
+      "records": [
+        "No payment requests found for this project."
+      ]
+    }
+  ],
+  "queries": [
+    "limit=2000&status=ALL",
+    "limit=2000&status=ALL&project=1",
+    "limit=2000&status=ALL",
+    "limit=2000&status=PAID",
+    "limit=2000&status=PAID&project=1",
+    "limit=2000&status=PAID&project=2",
+    "limit=2000&status=REJECTED&project=2",
+    "limit=2000&status=ALL",
+    "limit=2000&status=REJECTED&project=2",
+    "limit=2000&status=ALL"
+  ]
+}

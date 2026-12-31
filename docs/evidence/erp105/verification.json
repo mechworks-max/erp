@@ -1,0 +1,23 @@
+{
+  "base": "dbf7393",
+  "node": "24.24.0",
+  "browserTests": {
+    "passed": 5,
+    "failed": 0,
+    "baselineCompared": true,
+    "widths": [
+      1440,
+      768,
+      390,
+      320
+    ],
+    "includesBrowserReload": true
+  },
+  "prismaValidateExitCode": 0,
+  "prismaGenerateExitCode": 0,
+  "productionBuildExitCode": 0,
+  "changedCodeLintErrors": 0,
+  "fullProjectLintExitCode": 1,
+  "preExistingLintErrors": 9,
+  "androidDeviceVerified": false
+}

@@ -1,0 +1,46 @@
+{
+  "baselineCompared": true,
+  "snapshots": [
+    {
+      "project": "",
+      "records": [
+        "Synthetic Alpha Site with a long project name\n• 24/12/2026\nREJECTED\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 23/12/2026\nPAID\nExpand ▼",
+        "Synthetic Beta\n• 23/12/2026\nPAID\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 22/12/2026\nAPPROVED\nExpand ▼",
+        "Synthetic Beta\n• 22/12/2026\nAPPROVED\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 21/12/2026\nPENDING ADMIN\nExpand ▼",
+        "Synthetic Beta\n• 21/12/2026\nPENDING ADMIN\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 20/12/2026\nPENDING PM\nExpand ▼",
+        "Synthetic Beta\n• 20/12/2026\nPENDING PM\nExpand ▼"
+      ]
+    },
+    {
+      "project": "1",
+      "records": [
+        "Synthetic Alpha Site with a long project name\n• 24/12/2026\nREJECTED\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 23/12/2026\nPAID\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 22/12/2026\nAPPROVED\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 21/12/2026\nPENDING ADMIN\nExpand ▼",
+        "Synthetic Alpha Site with a long project name\n• 20/12/2026\nPENDING PM\nExpand ▼"
+      ]
+    },
+    {
+      "project": "2",
+      "records": [
+        "Synthetic Beta\n• 23/12/2026\nPAID\nExpand ▼",
+        "Synthetic Beta\n• 22/12/2026\nAPPROVED\nExpand ▼",
+        "Synthetic Beta\n• 21/12/2026\nPENDING ADMIN\nExpand ▼",
+        "Synthetic Beta\n• 20/12/2026\nPENDING PM\nExpand ▼"
+      ]
+    }
+  ],
+  "queries": [
+    "own=true",
+    "project=1&own=true",
+    "project=2&own=true",
+    "own=true",
+    "project=2&own=true",
+    "own=true"
+  ]
+}
