@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import ExpenseActionHistory from "./ExpenseActionHistory";
 
 export default function ExpenseDetailModal({
     isOpen,
@@ -20,6 +21,7 @@ export default function ExpenseDetailModal({
     // { [materialId]: "approve" | "reject" | null }
     const [materialDecisions, setMaterialDecisions] = useState({});
     const [partialProcessing, setPartialProcessing] = useState(false);
+    const [decisionError, setDecisionError] = useState("");
 
     useEffect(() => {
         if (isOpen) {
@@ -65,9 +67,12 @@ export default function ExpenseDetailModal({
     const handleSubmit = async () => {
         if (!hasAnyDecision || !onPartialApprove) return;
         setPartialProcessing(true);
+        setDecisionError("");
         try {
             await onPartialApprove(request.id, approvedIds, rejectedIds);
             onClose();
+        } catch (error) {
+            setDecisionError(error.message === "Action cancelled" ? "" : "Decision failed. Please try again.");
         } finally {
             setPartialProcessing(false);
         }
@@ -95,6 +100,7 @@ export default function ExpenseDetailModal({
 
                 {/* ── Scrollable content ── */}
                 <div style={styles.content}>
+                    {decisionError && <p role="alert">{decisionError}</p>}
 
                     {/* Notes */}
                     {notes.length > 0 && (
@@ -116,6 +122,8 @@ export default function ExpenseDetailModal({
                             </div>
                         </div>
                     )}
+
+                    <ExpenseActionHistory key={request.id} request={request} />
 
                     {/* Materials */}
                     <div style={styles.section}>
@@ -248,7 +256,7 @@ export default function ExpenseDetailModal({
                 </div>
 
                 {/* ── Footer ── */}
-                {canAct && (onApprove || onReject || onPartialApprove || onMarkPaid) && (
+                {canAct && (onApprove || onReject || onPartialApprove || onMarkPaid || onDirectApprove) && (
                     <div style={styles.actionFooter}>
                         <div style={styles.footerDivider} />
 

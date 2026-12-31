@@ -130,18 +130,25 @@ export async function DELETE(req, { params }) {
             return NextResponse.json({ error: "Can only delete pending requests" }, { status: 400 });
         }
 
-        // Delete associated materials first
-        await prisma.material.deleteMany({
-            where: { request_id: requestId }
-        });
-
-        // Delete the request
-        await prisma.paymentRequest.delete({
-            where: { id: requestId }
+        // The audit FK deliberately prevents deletion of reviewed expenses.
+        // Keep material deletion in the same transaction so a rejected deletion
+        // cannot leave an expense without its materials.
+        await prisma.$transaction(async tx => {
+            const current = await tx.paymentRequest.findUnique({ where: { id: requestId } });
+            if (!current || current.supervisor_id !== user.id || !["PENDING_PM", "PENDING_ADMIN"].includes(current.status)) {
+                throw new Error("Expense changed");
+            }
+            await tx.material.deleteMany({ where: { request_id: requestId } });
+            await tx.paymentRequest.delete({ where: { id: requestId } });
         });
 
         return NextResponse.json({ success: true });
     } catch (error) {
+        // PostgreSQL 18 reports RESTRICT as 23001; older FK errors map to P2003.
+        const constraintCode = error.cause?.originalCode || error.cause?.code;
+        if (error.code === "P2003" || ["23001", "23503"].includes(constraintCode) || error.message === "Expense changed") {
+            return NextResponse.json({ error: "Reviewed or changed expenses cannot be deleted" }, { status: 409 });
+        }
         console.error("DELETE payment request error:", error);
         return NextResponse.json({ error: "Server error" }, { status: 500 });
     }

@@ -1,0 +1,52 @@
+{
+  "baselineErrorCount": 9,
+  "currentErrorCount": 9,
+  "matchesBaseline": true,
+  "preExistingErrors": [
+    {
+      "file": "app/manager/dashboard/page.js",
+      "line": 44,
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "app/manager/dashboard/page.js",
+      "line": 118,
+      "rule": "react/no-unescaped-entities"
+    },
+    {
+      "file": "app/manager/projects/progress/page.js",
+      "line": 18,
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "app/superadmin/dashboard/projects/page.js",
+      "line": 35,
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "app/superadmin/projects/all/page.js",
+      "line": 25,
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "app/superadmin/projects/progress/page.js",
+      "line": 18,
+      "rule": "react-hooks/set-state-in-effect"
+    },
+    {
+      "file": "app/supervisor/dashboard/page.js",
+      "line": 93,
+      "rule": "react/no-unescaped-entities"
+    },
+    {
+      "file": "app/unauthorized/page.js",
+      "line": 28,
+      "rule": "react/no-unescaped-entities"
+    },
+    {
+      "file": "components/WorkerDashboard.js",
+      "line": 377,
+      "rule": "react/no-unescaped-entities"
+    }
+  ]
+}
