@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { saveAttendanceDownload, attendanceReportQuery } from "../lib/attendance-download.js";
+import { saveAttendanceDownload, attendanceReportQuery, readAttendanceExportResponse } from "../lib/attendance-download.js";
 
 function replaceGlobal(t, key, value) {
     const previous = Object.getOwnPropertyDescriptor(globalThis, key);
@@ -10,6 +10,42 @@ function replaceGlobal(t, key, value) {
         else delete globalThis[key];
     });
 }
+
+test("export accepts an XLSX response and preserves binary bytes for the native saver", async () => {
+    const bytes = new Uint8Array([0x50, 0x4b, 3, 4, 0, 0xff]);
+    const response = new Response(bytes, { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } });
+    const blob = await readAttendanceExportResponse(response);
+    assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), bytes);
+});
+
+test("HTML 500/404 export failures never attempt JSON parsing or return a downloadable file", async () => {
+    for (const status of [500, 404]) {
+        const response = new Response('<!DOCTYPE html><html>Error</html>', { status, headers: { "Content-Type": "text/html" } });
+        response.json = () => assert.fail("HTML must never be parsed as JSON");
+        await assert.rejects(readAttendanceExportResponse(response), error => {
+            assert.equal(error.status, status);
+            assert.doesNotMatch(error.message, /Unexpected token|DOCTYPE/);
+            return true;
+        });
+    }
+});
+
+test("export preserves JSON API errors and handles malformed JSON without leaking a parser error", async () => {
+    await assert.rejects(readAttendanceExportResponse(Response.json({ error: "Invalid month" }, { status: 400 })), /Invalid month/);
+    await assert.rejects(readAttendanceExportResponse(new Response('<!DOCTYPE html>', { status: 500, headers: { "Content-Type": "application/json" } })), /HTTP 500/);
+});
+
+test("expired sessions and followed login redirects request sign-in", async () => {
+    await assert.rejects(readAttendanceExportResponse(new Response('', { status: 401 })), error => error.status === 401);
+    const redirected = new Response('<html>Login</html>', { headers: { "Content-Type": "text/html" } });
+    Object.defineProperties(redirected, { redirected: { value: true }, url: { value: "https://example.test/login" } });
+    await assert.rejects(readAttendanceExportResponse(redirected), error => error.status === 401);
+});
+
+test("successful HTML responses and mislabeled non-XLSX bytes cannot be saved as Excel", async () => {
+    await assert.rejects(readAttendanceExportResponse(new Response('<!DOCTYPE html>', { headers: { "Content-Type": "text/html" } })), /did not return an Excel file/);
+    await assert.rejects(readAttendanceExportResponse(new Response('<!DOCTYPE html>', { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } })), /invalid Excel file/);
+});
 
 test("screen and export query preserves every filter, including special characters", () => {
     const filters = { month: 2, year: 2024, role: "PROJECT_MANAGER", siteId: "all", name: "A & B+", status: "AUTO_CHECKOUT" };

@@ -1,12 +1,15 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
+// APKs use the hosted app by default. Override explicitly for LAN development.
+const serverUrl = new URL(process.env.CAPACITOR_SERVER_URL || 'https://erp-black-beta.vercel.app');
+
 const config: CapacitorConfig = {
   appId: 'com.mechworks.app',
   appName: 'MECHWORKS',
   webDir: 'public',
   server: {
-    url: 'http://10.18.187.246:3000',
-    cleartext: true
+    url: serverUrl.toString().replace(/\/$/, ''),
+    cleartext: serverUrl.protocol === 'http:'
   }
 };
 

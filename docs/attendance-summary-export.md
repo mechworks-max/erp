@@ -60,8 +60,10 @@ literal strings, never formula objects.
 <https://github.com/xcybplx/exceljs-community>. Version 5.4 requires Node >=22.12;
 this worktree was developed with Node 24.24.0 / npm 11.21.3 and Next 16.1.6.
 Use Node >=22.12 for builds and hosting. Data and workbook are built in memory.
-Next loads this server-only library through `serverExternalPackages` so its
-unused optional S3 reader is not bundled or required at build time.
+The exporter lazily loads the self-contained workbook bundle
+(`exceljs-community/dist/exceljs.min.js`) inside the authenticated handler's
+error boundary. Next bundles this file rather than relying on an externally
+traced Node package and its optional streaming/S3 readers.
 Very large monthly exports may require a later streaming/job implementation.
 The scoped `readdir-glob` minimatch override selects a patched release for the
 new XLSX dependency chain. It does not upgrade the app's unrelated dependencies.
@@ -71,6 +73,9 @@ attendance changes; parity means identical calculation for the same inputs/time.
 ## Browser and Android download
 
 Browser: authenticated fetch, Blob URL, download anchor, delayed URL revocation.
+The response reader handles HTML hosting errors without parsing them as JSON,
+recognizes expired sessions/login redirects, and validates the MIME type and
+ZIP signature before passing a workbook to the browser or native saver.
 Android: authenticated WebView fetch preserves the HttpOnly session; write binary
 base64 to `Directory.Cache`, then invoke the native share/save chooser with the
 file URI using Capacitor Filesystem and Share 8. Cache files may be removed by
@@ -160,15 +165,45 @@ runtime checks still outstanding. The APK was built but not installed or deploye
 
 ## Follow-up: direct DOB entry
 
-The login DOB control now accepts numeric `DDMMYYYY` entry or `DD/MM/YYYY`
-instead of opening the Android WebView's calendar. ISO autofill values are also
+The login DOB control starts in calendar mode and offers a pencil "Type DOB"
+button for numeric `DDMMYYYY` or `DD/MM/YYYY` entry. "Use calendar" switches
+back. Valid birthdays are preserved across modes; ISO autofill values are also
 accepted. Calendar validation rejects incomplete or impossible dates and handles
 leap years. The API still receives exactly the existing `DDMMYYYY` credential;
 authentication and stored DOB hashes are unchanged. No native plugin is needed.
 
-Focused checks: `node --test tests/login-dob.test.js` (2 passed). The login page,
+New APKs default to `https://erp-black-beta.vercel.app`. For LAN development,
+set `CAPACITOR_SERVER_URL` before `npx cap sync android`; rebuild the APK after
+changing that setting. The hosted application must also be deployed with the
+export fixes: rebuilding an APK alone does not update the hosted server code.
+
+Focused checks: `node --test tests/login-dob.test.js` (3 passed). The login page,
 helper, and tests are included in the follow-up lint check. Physical Android
 keyboard interaction remains a manual check.
+
+## Android export and DOB fix verification
+
+On branch `fix/android-attendance-export-dob`, based on the merged `origin/main`:
+
+- Reproduced the hosted export endpoint returning HTML HTTP 500 without a
+  session, while the hosted login page returned HTTP 200. Hosting runtime logs
+  were unavailable, so the exact deployed module failure was not confirmed.
+- Replaced external XLSX loading with a lazily bundled workbook implementation
+  and handled HTML/error responses without attempting JSON parsing.
+- Attendance suite: 46 passed, 0 failed; DOB suite: 3 passed, 0 failed.
+- Changed-file ESLint and `git diff --check`: passed.
+- Production build: passed, 39/39 static pages generated. The initial sandbox
+  build could not fetch the existing Google font; the network-enabled rerun
+  succeeded using dummy database/ImageKit build settings.
+- Built-server smoke checks: export returns JSON HTTP 401 before authentication,
+  including malformed filters; login renders the date input and Type DOB button.
+- `npx cap sync android`: passed; generated config uses the hosted HTTPS URL.
+- Android debug build: BUILD SUCCESSFUL; 233 tasks, 29 executed / 204 up-to-date.
+  APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+These fixes have not been deployed. Authenticated export on the deployed server
+and physical-device keyboard/share-chooser interaction remain manual checks.
+The test suite uses disposable PostgreSQL and does not migrate application data.
 
 ## Branch delivery
 
