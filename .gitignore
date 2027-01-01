@@ -45,6 +45,15 @@ next-env.d.ts
 tmp/
 
 scripts/
+!scripts/
+scripts/*
+!scripts/seed-erp-107-108-demo.js
+!scripts/verify-erp-107-108.js
+!scripts/erp-107-108-local.js
+!scripts/check-erp-107-108-schema.js
+# Local verification reports, screenshots, PDFs and test logs
+/docs/verification/ERP-107-108/
+/docs/verification/filter-ui-audit/
 
 # Local ERP-106 review tools and generated evidence
 /verification/

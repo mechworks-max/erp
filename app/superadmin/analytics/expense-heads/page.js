@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import ResponsiveFilters from "@/components/ResponsiveFilters";
 import ShimmerLoader from "@/components/ShimmerLoader";
 import { Pie, PieChart, Cell, Bar, BarChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -151,37 +152,14 @@ export default function AnalyticsPage() {
                                 gap: "16px",
                                 flexWrap: "wrap"
                             }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                    <span style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>Project:</span>
-                                    <select
-                                        value={selectedProject}
-                                        onChange={(e) => {
-                                            setSelectedProject(e.target.value);
-                                            setSelectedHead(""); 
-                                        }}
-                                        className="input-field"
-                                        style={{ padding: "8px 12px", minWidth: "180px", background: "#fff", cursor: "pointer", height: "auto" }}
-                                    >
-                                        {projects.map(p => (
-                                            <option key={p.id} value={p.id}>{p.name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                    <span style={{ fontSize: "12px", color: "#64748b", fontWeight: 600 }}>Category:</span>
-                                    <select
-                                        value={selectedHead}
-                                        onChange={(e) => setSelectedHead(e.target.value)}
-                                        className="input-field"
-                                        style={{ padding: "8px 12px", minWidth: "160px", background: "#fff", cursor: "pointer", height: "auto" }}
-                                    >
-                                        {expenseHeads.length === 0 && <option value="">No categories</option>}
-                                        {expenseHeads.map(head => (
-                                            <option key={head} value={head}>{head}</option>
-                                        ))}
-                                    </select>
-                                </div>
+                                <ResponsiveFilters showChips={false} label="Analytics filters"
+                                    fields={[
+                                        {name:"project",label:"Project",type:"select",options:projects.map(p=>({value:String(p.id),label:p.name}))},
+                                        {name:"category",label:"Expense Category",type:"select",emptyLabel:"No categories",options:expenseHeads.map(head=>({value:head,label:head}))}
+                                    ]} values={{project:selectedProject,category:selectedHead}}
+                                    defaults={{project:projects[0]?.id || "",category:expenseHeads[0] || ""}}
+                                    primary={["project","category"]} mobilePrimary={["project","category"]}
+                                    onApply={next=>{if(next.project !== selectedProject){setSelectedProject(next.project);setSelectedHead("");}else setSelectedHead(next.category);}} />
                             </div>
 
                             <div style={{ padding: "24px", opacity: loading ? 0.6 : 1, transition: "opacity 0.2s" }}>
@@ -189,7 +167,7 @@ export default function AnalyticsPage() {
                                     <div style={{ textAlign: "center", color: "#94a3b8", padding: "20px" }}>Select a project to load data</div>
                                 ) : (
                                     <>
-                                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "24px", marginBottom: "32px" }}>
+                                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: "24px", marginBottom: "32px" }}>
                                             <div style={{ background: "linear-gradient(135deg, rgba(239, 246, 255, 0.5) 0%, rgba(219, 234, 254, 0.5) 100%)", borderRadius: "16px", padding: "20px", border: "1px solid rgba(191, 219, 254, 0.5)" }}>
                                                 <div style={{ fontSize: "12px", fontWeight: 700, color: "#3b82f6", textTransform: "uppercase", marginBottom: "8px" }}>
                                                     Spent on {selectedHead || "Selected Category"}
@@ -218,7 +196,7 @@ export default function AnalyticsPage() {
                                             </div>
                                         </div>
 
-                                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "24px" }}>
+                                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "24px" }}>
                                             {/* Donut Chart */}
                                             <div style={{ background: "#fff", borderRadius: "16px", border: "1px solid #f1f5f9", padding: "24px", display: "flex", flexDirection: "column", alignItems: "center" }}>
                                                 <h4 style={{ margin: "0 0 16px 0", fontSize: "15px", color: "#1e293b", fontWeight: 600, width: "100%", textAlign: "left" }}>Proportion of Expenses</h4>

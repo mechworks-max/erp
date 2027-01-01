@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import ExpenseActionHistory from "./ExpenseActionHistory";
+import Link from "next/link";
+import { voucherRequestHref, currentVoucherOrigin } from "@/lib/voucher-navigation";
 
 export default function ExpenseDetailModal({
     isOpen,
@@ -14,6 +16,7 @@ export default function ExpenseDetailModal({
     onReject,
     onMarkPaid,
     onDirectApprove,
+    onApprovePaid,
     actionInProgress,
     onPartialApprove
 }) {
@@ -256,6 +259,9 @@ export default function ExpenseDetailModal({
                 </div>
 
                 {/* ── Footer ── */}
+                {role === "SUPER_ADMIN" && request.status === "PAID" && <Link className="btn-primary" href={voucherRequestHref(request.id, currentVoucherOrigin())}>View / Print Voucher</Link>}
+                {onApprovePaid && <button className="btn-primary" disabled={!!actionInProgress} onClick={onApprovePaid}
+                    style={{ width: "100%", whiteSpace: "normal", marginTop: 12 }}>{request.status === "PENDING_PM" ? "Direct Approve & Paid" : "Approve & Paid"}</button>}
                 {canAct && (onApprove || onReject || onPartialApprove || onMarkPaid || onDirectApprove) && (
                     <div style={styles.actionFooter}>
                         <div style={styles.footerDivider} />
@@ -413,7 +419,7 @@ const styles = {
     },
     modal: {
         backgroundColor: "#fff", borderRadius: "16px", width: "100%",
-        maxWidth: "600px", maxHeight: "85vh", display: "flex", flexDirection: "column",
+        maxWidth: "600px", maxHeight: "90dvh", display: "flex", flexDirection: "column", minWidth: 0, overflowY: "auto", overflowWrap: "anywhere",
         boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1),0 10px 10px -5px rgba(0,0,0,0.04)"
     },
     header: {
@@ -490,8 +496,8 @@ const styles = {
         fontSize: "12px", fontWeight: 600, color: "#94a3b8",
         textTransform: "uppercase", letterSpacing: "0.05em"
     },
-    actionRow: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" },
-    actionButtons: { display: "flex", gap: "10px" },
+    actionRow: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" },
+    actionButtons: { display: "flex", flexWrap: "wrap", gap: "10px" },
     rejectBtn: {
         padding: "10px 22px", borderRadius: "10px", border: "1.5px solid #fca5a5",
         background: "rgba(254,242,242,0.8)", color: "#dc2626",

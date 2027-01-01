@@ -87,6 +87,7 @@ export default function SuperAdminProjectsPage() {
                                     onClick={() => setFilterStatus("ACTIVE")}
                                     style={{ 
                                         flex: 1,
+                                        minHeight: 44,
                                         padding: "8px 16px", 
                                         borderRadius: "6px",
                                         background: filterStatus === "ACTIVE" ? "var(--primary)" : "transparent",
@@ -102,6 +103,7 @@ export default function SuperAdminProjectsPage() {
                                     onClick={() => setFilterStatus("FINISHED")}
                                     style={{ 
                                         flex: 1,
+                                        minHeight: 44,
                                         padding: "8px 16px", 
                                         borderRadius: "6px",
                                         background: filterStatus === "FINISHED" ? "var(--primary)" : "transparent",
@@ -123,7 +125,7 @@ export default function SuperAdminProjectsPage() {
                                 + New Project
                             </button>
                         </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "16px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))", gap: "16px" }}>
                             {filteredProjects.length === 0 ? (
                                 <p style={{ color: "var(--text-muted)", gridColumn: "1 / -1" }}>No {filterStatus.toLowerCase()} projects found.</p>
                             ) : (

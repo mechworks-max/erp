@@ -41,6 +41,7 @@ async function pageFor(url, path) {
         const request = route.request(), u = new URL(request.url());
         let data = [];
         if (u.pathname === "/api/projects") data = projects;
+        else if (u.pathname === "/api/payment-vouchers/context") data = {sites:[{id:'00000000-0000-4000-8000-00000000000a',name:'Synthetic Site',permanent_code:'SITE-A'}],requests:[{id:102,amount:'40.00',project:'Synthetic',expenseHeads:['Labour'],recipients:[{id:1,name:'Synthetic Worker'}]}]};
         else if (u.pathname === "/api/payment-requests") {
             queries.push(u.searchParams.toString());
             data = rows.filter(r => (!u.searchParams.get("project") || String(r.project_id) === u.searchParams.get("project"))
@@ -100,7 +101,7 @@ for (const screen of screens) {
             await page.waitForFunction(() => document.querySelector("select")?.value === "2" && !document.querySelector("select")?.disabled);
             assert.equal(await page.locator("select").first().inputValue(), "2", "project survives browser reload");
             if (screen.status) assert.equal(await page.locator("select").nth(1).inputValue(), "REJECTED", "status survives browser reload");
-            await page.getByRole("button", { name: "Reset", exact: true }).click();
+            await page.getByRole("button", { name: "Reset Filters", exact: true }).click();
             assert.equal(await page.locator("select").first().inputValue(), "");
             if (screen.status) assert.equal(await page.locator("select").nth(1).inputValue(), screen.defaultStatus);
             assert.equal(new URL(page.url()).searchParams.has("expenseProject"), false);
@@ -108,7 +109,7 @@ for (const screen of screens) {
             for (const width of [1440, 768, 390, 320]) {
                 await page.setViewportSize({ width, height: 1000 });
                 const geometry = await page.locator(".expense-filters").evaluate(element => {
-                    const controls = [...element.querySelectorAll("select,button")].map(e => {
+                    const controls = [...element.querySelectorAll("[data-filter-primary] select,[data-filter-actions] button")].filter(e => e.getClientRects().length).map(e => {
                         const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
                     });
                     return { controls, right: element.getBoundingClientRect().right, viewport: innerWidth, scroll: element.scrollWidth, width: element.clientWidth };
@@ -116,7 +117,7 @@ for (const screen of screens) {
                 assert.ok(geometry.scroll <= geometry.width + 1, `${width}: filter overflow`);
                 for (const r of geometry.controls) assert.ok(r.left >= 0 && r.right <= width + 1, `${width}: clipped control`);
                 if (width === 1440) assert.ok(geometry.controls.every(r => Math.abs(r.bottom - geometry.controls[0].bottom) <= 1), "desktop bottom alignment");
-                if (width <= 390) assert.ok(geometry.controls.every((r, i, a) => !i || r.top >= a[i - 1].bottom), "mobile stacking");
+                if (width <= 390) assert.ok(geometry.controls.every((r,i,a)=>a.every((s,j)=>i===j || r.right<=s.left || s.right<=r.left || r.bottom<=s.top || s.bottom<=r.top)), "mobile controls do not overlap");
                 if ([1440, 390].includes(width)) await page.screenshot({ path: `${evidence}/${screen.name}-${width}.png`, fullPage: true });
             }
             if (baseline) {
@@ -145,6 +146,16 @@ test("selected filters survive approval/payment, delayed refresh and switching f
             await select(page, 1, status);
             await page.getByRole("button", { name: /^Expand/ }).first().click();
             await page.getByRole("button", { name: new RegExp(action), exact: false }).last().click();
+            if (action === "Mark as Paid") {
+                await page.getByLabel("Site", {exact:true}).selectOption('00000000-0000-4000-8000-00000000000a');
+                await page.getByLabel("Expense head", {exact:true}).selectOption('Labour');
+                await page.getByLabel("External payment date").fill('2026-12-31');
+                await page.getByLabel("External payment reference").fill('SYNTHETIC');
+                await page.getByRole("checkbox").check();
+                await page.getByRole("button", {name:"Confirm payment",exact:true}).click();
+            } else {
+                await page.getByRole("button", {name:"Continue",exact:true}).click();
+            }
             await page.waitForFunction(() => !document.querySelector("select")?.disabled);
             await page.waitForTimeout(200);
             assert.equal(actions.length, 1);

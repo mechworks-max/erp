@@ -21,7 +21,7 @@ const schema = `
 CREATE TYPE "AttendanceStatus" AS ENUM ('CHECKED_IN','CHECKED_OUT','AUTO_CHECKOUT','REJECTED');
 CREATE TABLE "users" ("id" integer PRIMARY KEY, "phone" varchar(15) UNIQUE, "name" varchar(100), "role" varchar(30) NOT NULL, "dob" varchar(100) NOT NULL DEFAULT 'synthetic', "created_at" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "assignedSiteId" uuid);
 CREATE TABLE "sites" (
-  "id" uuid PRIMARY KEY, "name" text NOT NULL, "latitude" double precision NOT NULL,
+  "id" uuid PRIMARY KEY, "name" text NOT NULL, "permanent_code" varchar(40), "latitude" double precision NOT NULL,
   "longitude" double precision NOT NULL, "radius" double precision NOT NULL DEFAULT 30,
   "status" text NOT NULL DEFAULT 'ACTIVE', "createdBy" integer NOT NULL REFERENCES "users"("id"),
   "createdAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP

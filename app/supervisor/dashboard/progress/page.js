@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import ProjectProgress from "@/components/ProjectProgress";
+import ResponsiveFilters from "@/components/ResponsiveFilters";
 import ShimmerLoader from "@/components/ShimmerLoader";
 
 export default function SupervisorProgress() {
@@ -114,18 +115,10 @@ export default function SupervisorProgress() {
 
                         <div className="fade-up" style={{ marginBottom: "24px" }}>
                             <h2 style={{ fontSize: "24px", fontWeight: 700, marginBottom: "16px" }}>Project Progress & Notes</h2>
-                            <label className="stat-label">Select Project to View/Track Progress</label>
-                            <select 
-                                className="input-field" 
-                                style={{ maxWidth: "340px", marginTop: "8px" }}
-                                value={selectedProjectId}
-                                onChange={(e) => setSelectedProjectId(e.target.value === "all" ? "all" : parseInt(e.target.value))}
-                            >
-                                <option value="all">All Projects</option>
-                                {projects.map(p => (
-                                    <option key={p.id} value={p.id}>{p.name}</option>
-                                ))}
-                            </select>
+                            <ResponsiveFilters showChips={false} label="Project progress filters"
+                                fields={[{name:"project",label:"Project",type:"select",options:[{value:"all",label:"All Projects"},...projects.map(p=>({value:String(p.id),label:p.name}))]}]}
+                                values={{project:selectedProjectId}} defaults={{project:"all"}} primary={["project"]} mobilePrimary={["project"]}
+                                onApply={next=>setSelectedProjectId(next.project === "all" ? "all" : Number(next.project))} />
                         </div>
 
                         <ProjectProgress projectId={selectedProjectId} role="SUPERVISOR" />

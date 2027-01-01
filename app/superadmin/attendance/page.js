@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { toast, Toaster } from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import ResponsiveFilters from "@/components/ResponsiveFilters";
 import ShimmerLoader from "@/components/ShimmerLoader";
 import { formatTimeIST } from "@/lib/utils";
 import { getISTAttendanceDateKey } from "@/lib/attendance-time";
@@ -179,82 +180,18 @@ export default function SuperadminAttendancePage() {
                         {/* Filters and Controls */}
                         <div className="glass-panel" style={{ padding: "16px", borderRadius: "12px", display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "center", justifyContent: "space-between" }}>
 
-                            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-                                {/* Role filter toggle */}
-                                <div style={{ display: "flex", gap: "0", background: "rgba(0,0,0,0.15)", borderRadius: "8px", padding: "3px", alignSelf: "center" }}>
-                                    <button
-                                        onClick={() => setFilterRole("SUPERVISOR")}
-                                        style={{
-                                            padding: "7px 16px",
-                                            borderRadius: "6px",
-                                            background: filterRole === "SUPERVISOR" ? "var(--primary)" : "transparent",
-                                            color: filterRole === "SUPERVISOR" ? "#fff" : "var(--text-muted)",
-                                            border: "none",
-                                            cursor: "pointer",
-                                            fontWeight: "600",
-                                            fontSize: "13px",
-                                            transition: "all 0.2s ease",
-                                            whiteSpace: "nowrap"
-                                        }}>
-                                        👷 Supervisor
-                                    </button>
-                                    <button
-                                        onClick={() => setFilterRole("PROJECT_MANAGER")}
-                                        style={{
-                                            padding: "7px 16px",
-                                            borderRadius: "6px",
-                                            background: filterRole === "PROJECT_MANAGER" ? "var(--primary)" : "transparent",
-                                            color: filterRole === "PROJECT_MANAGER" ? "#fff" : "var(--text-muted)",
-                                            border: "none",
-                                            cursor: "pointer",
-                                            fontWeight: "600",
-                                            fontSize: "13px",
-                                            transition: "all 0.2s ease",
-                                            whiteSpace: "nowrap"
-                                        }}>
-                                        📋 Manager
-                                    </button>
-                                </div>
-
-                                <select
-                                    className="form-input"
-                                    style={{ width: "auto", minWidth: "150px" }}
-                                    value={filterMonth}
-                                    onChange={(e) => setFilterMonth(Number(e.target.value))}
-                                >
-                                    {months.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-                                </select>
-
-                                <select
-                                    className="form-input"
-                                    style={{ width: "auto" }}
-                                    value={filterYear}
-                                    onChange={(e) => setFilterYear(Number(e.target.value))}
-                                >
-                                    {years.map(y => <option key={y} value={y}>{y}</option>)}
-                                </select>
-
-                                <select
-                                    className="form-input"
-                                    style={{ width: "auto", minWidth: "200px" }}
-                                    value={filterSiteId}
-                                    onChange={(e) => setFilterSiteId(e.target.value)}
-                                >
-                                    <option value="all">All Projects</option>
-                                    {sites.map(site => (
-                                        <option key={site.id} value={site.id}>{site.name.replace(" - Site", "")}</option>
-                                    ))}
-                                </select>
-                            </div>
-
-                            <input className="form-input" aria-label="Employee name" placeholder="Search employee name" maxLength={100} value={filterName} onChange={e => setFilterName(e.target.value)} style={{ width: "auto" }} />
-                            <select className="form-input" aria-label="Attendance status" value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ width: "auto" }}>
-                                <option value="all">All statuses</option>
-                                <option value="CHECKED_IN">Checked in</option>
-                                <option value="CHECKED_OUT">Checked out</option>
-                                <option value="AUTO_CHECKOUT">Auto checkout</option>
-                                <option value="REJECTED">Rejected</option>
-                            </select>
+                            <ResponsiveFilters label="Attendance filters" deferred busy={loading}
+                                fields={[
+                                    {name:"month",label:"Month",type:"select",options:months},
+                                    {name:"year",label:"Year",type:"select",options:years.map(y=>({value:y,label:String(y)}))},
+                                    {name:"site",label:"Site",type:"select",options:[{value:"all",label:"All Sites"},...sites.map(s=>({value:s.id,label:s.name}))]},
+                                    {name:"role",label:"Employee Role",type:"select",options:[{value:"SUPERVISOR",label:"Supervisor"},{value:"PROJECT_MANAGER",label:"Project Manager"}]},
+                                    {name:"name",label:"Employee Name",placeholder:"Search employee name",maxLength:100},
+                                    {name:"status",label:"Attendance Status",type:"select",options:[{value:"all",label:"All Statuses"},{value:"CHECKED_IN",label:"Checked In"},{value:"CHECKED_OUT",label:"Checked Out"},{value:"AUTO_CHECKOUT",label:"Auto Checkout"},{value:"REJECTED",label:"Rejected"}]}
+                                ]} values={{month:filterMonth,year:filterYear,site:filterSiteId,role:filterRole,name:filterName,status:filterStatus}}
+                                defaults={{month:attendanceMonth,year:attendanceYear,site:"all",role:"SUPERVISOR",name:"",status:"all"}}
+                                primary={["month","year"]} mobilePrimary={["month","year"]}
+                                onApply={next=>{setFilterMonth(Number(next.month));setFilterYear(Number(next.year));setFilterSiteId(next.site);setFilterRole(next.role);setFilterName(next.name);setFilterStatus(next.status);}} />
                             <button className="btn-ghost" onClick={handleExport} disabled={exporting || loading}>{exporting ? "Preparing export..." : "Export Excel"}</button>
                             <div style={{ display: "flex", gap: "8px", background: "rgba(0,0,0,0.2)", padding: "4px", borderRadius: "8px" }}>
                                 <button
@@ -293,7 +230,7 @@ export default function SuperadminAttendancePage() {
                         ) : (
                             <>
                                 {viewMode === "SUMMARY" && (
-                                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "20px" }}>
+                                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: "20px" }}>
                                         {summaryData.length === 0 ? (
                                             <p style={{ color: "var(--text-muted)", textAlign: "center", width: "100%" }}>No attendance data found for this period.</p>
                                         ) : (
