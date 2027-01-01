@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -9,11 +9,19 @@ import TableShimmerLoader from "@/components/TableShimmerLoader";
 import CardShimmerLoader from "@/components/CardShimmerLoader";
 import { formatDateDDMMYYYY } from "@/lib/utils";
 import useExpenseFilters from "@/lib/use-expense-filters";
+import PaymentVouchers from "@/components/PaymentVouchers";
+import ResponsiveFilters from "@/components/ResponsiveFilters";
+
+const historySearch = () => window.location.search;
+const subscribeHistory = callback => { window.addEventListener("popstate", callback); window.addEventListener("voucher-filter-change", callback); return () => { window.removeEventListener("popstate", callback); window.removeEventListener("voucher-filter-change", callback); }; };
 
 export default function PaymentHistory() {
+    const search = useSyncExternalStore(subscribeHistory, historySearch, () => "");
+    const voucherTab = new URLSearchParams(search).get("historyTab") === "vouchers";
+    const selectTab = value => { const url = new URL(window.location.href); url.searchParams.set("historyTab", value); window.history.replaceState(null, "", url); window.dispatchEvent(new Event("voucher-filter-change")); };
     const [requests, setRequests] = useState([]);
     const [projects, setProjects] = useState([]);
-    const { selectedProjectId, setSelectedProjectId, statusFilter, setStatusFilter } = useExpenseFilters(
+    const { selectedProjectId, statusFilter, setFilters } = useExpenseFilters(
         "ALL", ["ALL", "PENDING_PM", "PENDING_ADMIN", "PAID", "REJECTED"]
     );
     const [loading, setLoading] = useState(true);
@@ -176,42 +184,20 @@ export default function PaymentHistory() {
                     </p>
                 </div>
 
+                <nav aria-label="Payment history tabs" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 24 }}>
+                    <button className="btn-ghost" aria-pressed={voucherTab} onClick={() => selectTab("vouchers")}>Payment Vouchers</button>
+                    <button className="btn-ghost" aria-pressed={!voucherTab} onClick={() => selectTab("all")}>All Payment History</button>
+                </nav>
+                {voucherTab && <PaymentVouchers projects={projects} />}
+                <div hidden={voucherTab}>
                 <div className="no-print" style={{ marginBottom: "24px" }}>
-                    <div className="expense-filters">
-                        <div className="expense-filter-field">
-                            <label className="stat-label" htmlFor="history-project">Filter by Project</label>
-                            <select 
-                                id="history-project"
-                                className="input-field" 
-                                value={selectedProjectId || ""}
-                                onChange={(e) => setSelectedProjectId(e.target.value ? parseInt(e.target.value) : null)}
-                            >
-                                <option value="">All Projects</option>
-                                {projects.map(p => (
-                                    <option key={p.id} value={p.id}>{p.name}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="expense-filter-field">
-                            <label className="stat-label" htmlFor="history-status">Filter by Status</label>
-                            <select
-                                id="history-status"
-                                className="input-field"
-                                value={statusFilter}
-                                onChange={(e) => setStatusFilter(e.target.value)}
-                            >
-                                <option value="ALL">All Requests</option>
-                                <option value="PENDING_ADMIN">Manager Approved</option>
-                                <option value="PENDING_PM">Pending PM</option>
-                                <option value="PAID">Paid</option>
-                                <option value="REJECTED">Rejected</option>
-                            </select>
-                        </div>
-                        <button type="button" className="btn-ghost expense-filter-reset" onClick={() => {
-                            setSelectedProjectId(null);
-                            setStatusFilter("ALL");
-                        }}>Reset</button>
-                    </div>
+                    <ResponsiveFilters label="Payment history filters"
+                        fields={[
+                            {name:"project",label:"Project",type:"select",unknownLabel:"Selected project",options:[{value:"",label:"All Projects"},...projects.map(p=>({value:String(p.id),label:p.name}))]},
+                            {name:"status",label:"Status",type:"select",options:[{value:"ALL",label:"All Statuses"},{value:"PENDING_ADMIN",label:"Pending Admin Approval"},{value:"PENDING_PM",label:"Pending Manager Approval"},{value:"PAID",label:"Paid"},{value:"REJECTED",label:"Rejected"}]}
+                        ]} values={{project:selectedProjectId || "",status:statusFilter}} defaults={{project:"",status:"ALL"}}
+                        primary={["project","status"]} mobilePrimary={["status"]}
+                        onApply={next=>setFilters({selectedProjectId:next.project ? Number(next.project) : null,statusFilter:next.status})} />
                 </div>
 
                 <div className="table-responsive" style={{ overflowX: "auto", maxWidth: "100%" }}>
@@ -269,6 +255,7 @@ export default function PaymentHistory() {
                         </tbody>
                     </table>
                     </div>
+                </div>
                 </div>
             </main>
 

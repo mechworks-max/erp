@@ -114,6 +114,7 @@ model PaymentRequest {
   @@index([pm_id, status])
   action_version Int @default(0)
   action_history PaymentActionLog[]
+  voucher PaymentVoucher?
 
   @@map("payment_requests")
 }
@@ -207,6 +208,7 @@ model Reminder {
 }
 
 model Site {
+  permanent_code String? @unique @db.VarChar(40)
   id        String   @id @default(uuid()) @db.Uuid
   name      String
   latitude  Float
@@ -225,6 +227,45 @@ model Site {
 
   @@index([name])
   @@map("sites")
+}
+
+// Financial snapshots deliberately retain identity after names/configuration change.
+model PaymentVoucher {
+  id Int @id @default(autoincrement())
+  number String @unique @db.VarChar(100)
+  request_id Int @unique
+  request PaymentRequest @relation(fields: [request_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  payment_date DateTime @db.Date
+  recipient_id Int
+  recipient_type String @db.VarChar(20)
+  recipient_name String @db.VarChar(100)
+  project_id Int
+  project_name String @db.VarChar(100)
+  site_id String @db.Uuid
+  site_name String
+  site_code String @db.VarChar(40)
+  expense_head String @db.VarChar(100)
+  amount Decimal @db.Decimal(10, 2)
+  currency String @db.VarChar(3)
+  actor_id Int
+  payment_reference String @db.VarChar(200)
+  remarks String? @db.Text
+  action String @db.VarChar(40)
+  batch_key String @db.Uuid
+  fingerprint String @db.VarChar(64)
+  period String @db.VarChar(7)
+  serial Int
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([period, serial])
+  @@index([payment_date, id])
+  @@map("payment_vouchers")
+}
+
+model VoucherSequence {
+  period String @id @db.VarChar(7)
+  last_serial Int
+  @@map("voucher_sequences")
 }
 
 enum AttendanceStatus {

@@ -14,6 +14,11 @@ export default function HardwareBackButton() {
 
     const setupListener = async () => {
       const listener = await CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+        // Payment confirmations consume Back without invoking a financial action.
+        const paymentBack = new Event('erp-payment-back', { cancelable: true });
+        if (!window.dispatchEvent(paymentBack)) return;
+        const filterBack = new Event('erp-filter-back', { cancelable: true });
+        if (!window.dispatchEvent(filterBack)) return;
         // Define your root pages where pressing back should actually exit the app
         const rootPaths = [
           '/', 

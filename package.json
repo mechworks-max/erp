@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "db:check": "node scripts/check-erp-107-108-schema.js",
+    "test:payments:db": "node --test --test-name-pattern=ERP-10 tests/expense-actions.postgres.test.js",
+    "test:payments:browser": "node --test tests/erp107108.browser.test.js",
+    "demo:payments": "node scripts/seed-erp-107-108-demo.js",
+    "verify:payments": "node scripts/verify-erp-107-108.js",
     "test:expenses:db": "node --test tests/expense-actions.postgres.test.js",
     "test:expenses:history": "node --test tests/expense-history.browser.test.js",
     "dev": "next dev",
@@ -13,7 +18,9 @@
     "test:attendance:unit": "node --test tests/attendance.test.js tests/attendance-report.test.js tests/attendance-export.test.js tests/attendance-download.test.js",
     "test:attendance:db": "node --test tests/attendance.postgres.test.js",
     "test:attendance": "node --test tests/attendance.test.js tests/attendance-report.test.js tests/attendance-export.test.js tests/attendance-download.test.js tests/attendance.postgres.test.js",
-    "test:expenses:browser": "node --test tests/expense-filters.browser.test.js"
+    "test:expenses:browser": "node --test tests/expense-filters.browser.test.js",
+    "test:filters:browser": "node --test tests/filter-ui.browser.test.js",
+    "test:vouchers:navigation": "node --test tests/voucher-navigation.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",

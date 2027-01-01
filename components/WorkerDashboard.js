@@ -196,13 +196,9 @@ export default function WorkerDashboard({ role }) {
 
                 {/* Search */}
                 <div className="fade-up-2" style={{ marginBottom: "24px" }}>
-                    <input
-                        className="input-field"
-                        style={{ maxWidth: "400px" }}
-                        placeholder="Search by name or designation..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <label htmlFor="worker-search" className="stat-label" style={{display:"block",marginBottom:6}}>Search Workers</label>
+                    <input id="worker-search" className="input-field" type="search" style={{maxWidth:400,minWidth:0,height:46,fontSize:16}}
+                        placeholder="Search by name or designation..." value={search} onChange={e=>setSearch(e.target.value)} />
                 </div>
 
                 {/* Table */}

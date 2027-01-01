@@ -1,5 +1,6 @@
 "use client";
 
+import ResponsiveFilters from "@/components/ResponsiveFilters";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -112,19 +113,10 @@ export default function StoredImagesGallery() {
                 </div>
 
                 <div className="glass-card" style={{ padding: "24px", marginBottom: "32px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "20px" }}>
-                    <div>
-                        <label className="stat-label">Filter by Project</label>
-                        <select 
-                            className="input-field" 
-                            style={{ maxWidth: "300px", marginTop: "8px" }}
-                            value={selectedProject}
-                            onChange={(e) => setSelectedProject(e.target.value)}
-                        >
-                            <option value="all">All Projects</option>
-                            {projects.map(p => (
-                                <option key={p.id} value={p.id}>{p.name}</option>
-                            ))}
-                        </select>
+                    <div style={{flex:"1 1 220px",minWidth:0}}>
+                        <ResponsiveFilters showChips={false} label="Gallery filters" fields={[{name:"project",label:"Project",type:"select",options:[{value:"all",label:"All Projects"},...projects.map(p=>({value:String(p.id),label:p.name}))]}]}
+                            values={{project:selectedProject}} defaults={{project:"all"}} primary={["project"]} mobilePrimary={["project"]}
+                            onApply={next=>setSelectedProject(next.project)} />
                     </div>
                     <div style={{ textAlign: "right" }}>
                         <div className="stat-label">Total Images</div>

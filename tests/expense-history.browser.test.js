@@ -24,6 +24,7 @@ async function scenario({ role = 'SUPER_ADMIN', status = 'PENDING_PM', history =
         const r = route.request(), u = new URL(r.url());
         let data = [], code = 200;
         if (u.pathname === '/api/projects') data = [project];
+        else if (u.pathname === '/api/payment-vouchers/context') data = { sites: [{id:'00000000-0000-4000-8000-00000000000a', name:'Synthetic Site',permanent_code:'SITE-A'}],requests:[{id:41,amount:'40.00',project:'Synthetic Audit Project',expenseHeads:['Labour'],recipients:[{id:1,name:'Synthetic worker'}]}] };
         else if (u.pathname === '/api/payment-requests') data = [group];
         else if (u.pathname.endsWith('/group-details')) data = [request];
         else if (u.pathname.endsWith('/history')) data = history;
@@ -48,7 +49,7 @@ try {
         assert.equal(await direct.page.evaluate(() => window.__expenseXss), undefined);
         await direct.page.getByText('Budget override', { exact: true }).waitFor();
         await direct.page.screenshot({ path: `${evidence}/action-history-desktop.png`, fullPage: true });
-        await direct.page.getByRole('button', { name: /Direct Approve/ }).last().click();
+        await direct.page.getByRole('button', { name: /Direct Approve$/ }).last().click();
         await direct.page.getByRole('dialog').waitFor();
         const input = direct.page.getByLabel('Remarks (required)');
         await input.fill('   ');
@@ -80,11 +81,16 @@ try {
     try {
         await standard.page.getByRole('button', { name: /Mark as Paid/ }).last().click();
         await standard.page.getByLabel('Remarks (optional)').waitFor();
-        await standard.page.getByRole('button', { name: 'Continue', exact: true }).click();
+        await standard.page.getByLabel('Site', {exact:true}).selectOption('00000000-0000-4000-8000-00000000000a');
+        await standard.page.getByLabel('Expense head', {exact:true}).selectOption('Labour');
+        await standard.page.getByLabel('External payment date').fill('2026-12-31');
+        await standard.page.getByLabel('External payment reference').fill('SYNTHETIC');
+        await standard.page.getByRole('checkbox').check();
+        await standard.page.getByRole('button', { name: 'Confirm payment', exact: true }).click();
         await standard.page.waitForTimeout(300);
         assert.equal(standard.actions.length, 1);
         assert.equal(standard.actions[0].remarks, '');
-        results.push('Standard payment: optional remarks remain optional');
+        results.push('Standard payment: optional remarks remain optional with explicit external payment details');
     } finally { await standard.page.close(); }
     await writeFile(`${evidence}/browser-results.json`, JSON.stringify(results, null, 2));
     console.log(results.join('\n'));

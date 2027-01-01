@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ProjectProgress from "@/components/ProjectProgress";
+import ResponsiveFilters from "@/components/ResponsiveFilters";
 import ShimmerLoader from "@/components/ShimmerLoader";
 
 export default function ManagerProjectProgressPage() {
@@ -81,18 +82,10 @@ export default function ManagerProjectProgressPage() {
 
                         <div className="glass-card" style={{ padding: "24px", marginBottom: "32px" }}>
                             <div style={{ marginBottom: "0px" }}>
-                                <label className="stat-label">Select Project to View/Track Progress</label>
-                                <select 
-                                    className="input-field" 
-                                    style={{ maxWidth: "300px", marginTop: "8px" }}
-                                    value={selectedProjectId || "all"}
-                                    onChange={(e) => setSelectedProjectId(e.target.value === "all" ? "all" : parseInt(e.target.value))}
-                                >
-                                    <option value="all">All Projects</option>
-                                    {projects.map(p => (
-                                        <option key={p.id} value={p.id}>{p.name}</option>
-                                    ))}
-                                </select>
+                                <ResponsiveFilters showChips={false} label="Project progress filters"
+                                    fields={[{name:"project",label:"Project",type:"select",options:[{value:"all",label:"All Projects"},...projects.map(p=>({value:String(p.id),label:p.name}))]}]}
+                                    values={{project:selectedProjectId || "all"}} defaults={{project:"all"}} primary={["project"]} mobilePrimary={["project"]}
+                                    onApply={next=>setSelectedProjectId(next.project === "all" ? "all" : Number(next.project))} />
                             </div>
                         </div>
 

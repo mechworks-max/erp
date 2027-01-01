@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import ProjectProgress from "@/components/ProjectProgress";
+import ResponsiveFilters from "@/components/ResponsiveFilters";
 import ShimmerLoader from "@/components/ShimmerLoader";
 
 export default function ProjectManagementPage() {
@@ -93,21 +94,11 @@ export default function ProjectManagementPage() {
 
                         <div className="glass-card" style={{ padding: "24px", marginBottom: "32px" }}>
                             <div style={{ display: "flex", alignItems: "flex-end", gap: "16px", flexWrap: "wrap" }}>
-                                <div style={{ flex: 1, minWidth: "200px" }}>
-                                    <label className="stat-label">Select Project</label>
-                                    <select
-                                        className="input-field"
-                                        style={{ marginTop: "8px" }}
-                                        value={selectedProjectId || "all"}
-                                        onChange={(e) => setSelectedProjectId(e.target.value === "all" ? "all" : parseInt(e.target.value))}
-                                    >
-                                        <option value="all">All Projects</option>
-                                        {projects.map(p => (
-                                            <option key={p.id} value={p.id}>
-                                                {p.name} {p.status === "FINISHED" ? "(Finished)" : ""}
-                                            </option>
-                                        ))}
-                                    </select>
+                                <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+                                    <ResponsiveFilters showChips={false} label="Project progress filters"
+                                    fields={[{name:"project",label:"Project",type:"select",options:[{value:"all",label:"All Projects"},...projects.map(p=>({value:String(p.id),label:p.name + (p.status === "FINISHED" ? " (Finished)" : "")}))]}]}
+                                    values={{project:selectedProjectId || "all"}} defaults={{project:"all"}} primary={["project"]} mobilePrimary={["project"]}
+                                    onApply={next=>setSelectedProjectId(next.project === "all" ? "all" : Number(next.project))} />
                                 </div>
 
                                 {selectedProjectId && selectedProjectId !== "all" && projects.find(p => p.id === selectedProjectId)?.status !== "FINISHED" && (

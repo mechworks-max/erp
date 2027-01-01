@@ -2,13 +2,16 @@
 
 
 import { createPortal } from "react-dom";
-import { useState, useEffect, useRef, useId } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Toast from "./Toast";
 import ExpenseDetailModal from "./ExpenseDetailModal";
 import useExpenseRemarks from "./useExpenseRemarks";
+import ExpensePaymentDialog from "./ExpensePaymentDialog";
 import { formatDateDDMMYYYY } from "@/lib/utils";
 import useExpenseFilters from "@/lib/use-expense-filters";
+import ResponsiveFilters from "./ResponsiveFilters";
+import { voucherRequestHref, currentVoucherOrigin } from "@/lib/voucher-navigation";
 
 function ScrollSentinel({ onReachBottom }) {
     const ref = useRef(null);
@@ -30,14 +33,14 @@ function ScrollSentinel({ onReachBottom }) {
 }
 
 export default function PaymentRequestList({ refreshTrigger, role, limit = null, showFilter = false }) {
-    const filterId = useId();
     const [requests, setRequests] = useState([]);
+    const [paymentDialog, setPaymentDialog] = useState(null);
     const [loading, setLoading] = useState(true);
     const [toasts, setToasts] = useState([]);
     const { requestRemarks, remarksDialog } = useExpenseRemarks();
     const [lastActionTimes, setLastActionTimes] = useState({}); // { "id-action": timestamp }
     const [projects, setProjects] = useState([]);
-    const { selectedProjectId, setSelectedProjectId, statusFilter, setStatusFilter } = useExpenseFilters(
+    const { selectedProjectId, statusFilter, setFilters } = useExpenseFilters(
         role === "PROJECT_MANAGER" ? "PENDING_PM" : role === "SUPER_ADMIN" ? "PENDING_ADMIN" : "ALL"
     );
     const [actionInProgress, setActionInProgress] = useState(null); // Track which request is being processed
@@ -158,6 +161,10 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
     };
 
     const handleAction = async (id, action, isClubbed = false, requestIds = [], projectId = null, currentPct = 0, isSubRequest = false, overrideBudget = false, remarks = null) => {
+        if (["mark-paid", "approve-and-pay", "direct-approve-and-pay"].includes(action)) {
+            if (!paymentDialog) setPaymentDialog({ ids: isClubbed ? requestIds : [id], action });
+            return false;
+        }
         // id is used for the key (e.g., 'group-1-date' for clubbed)
         const actionKey = `${id}-${action}`;
         const now = Date.now();
@@ -454,7 +461,9 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
     }
 
     if (role === "SUPER_ADMIN" && statusFilter !== "ALL") {
-        filteredRequests = filteredRequests.filter(req => req.status === statusFilter);
+        // Mixed date groups retain the API's matching child even when another
+        // status has priority in the group badge (ERP-105 selection semantics).
+        filteredRequests = filteredRequests.filter(req => req.status === statusFilter || req.subRequests?.some(sub => sub.status === statusFilter));
     }
 
     // Apply limit for display (if not showing all)
@@ -488,46 +497,19 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
             <h2 className="section-title">{role === "SUPERVISOR" || role === "MANAGER_OWN_REQUESTS" ? "Recent Requests" : "Pending Approvals"}</h2>
 
             {(role === "SUPER_ADMIN" || role === "PROJECT_MANAGER" || role === "MANAGER_OWN_REQUESTS" || (showFilter && role === "SUPERVISOR")) && (
-                <div className="expense-filters" style={{ marginBottom: "20px" }}>
-                    <div className="expense-filter-field">
-                        <label className="stat-label" htmlFor={`${filterId}-project`}>Filter by Project</label>
-                        <select
-                            id={`${filterId}-project`}
-                            className="input-field"
-                            value={selectedProjectId || ""}
-                            onChange={(e) => setSelectedProjectId(e.target.value ? parseInt(e.target.value) : null)}
-                            disabled={loading}
-                        >
-                            <option value="">All Projects</option>
-                            {projects.map(p => (
-                                <option key={p.id} value={p.id}>{p.name}</option>
-                            ))}
-                        </select>
-                    </div>
-                    {(role === "SUPER_ADMIN" || role === "PROJECT_MANAGER") && (
-                        <div className="expense-filter-field">
-                            <label className="stat-label" htmlFor={`${filterId}-status`}>Filter by Status</label>
-                            <select
-                                id={`${filterId}-status`}
-                                className="input-field"
-                                value={statusFilter}
-                                onChange={(e) => setStatusFilter(e.target.value)}
-                                disabled={loading}
-                            >
-                                <option value="ALL">All Requests</option>
-                                <option value="PENDING_ADMIN">Pending Admin Approval</option>
-                                <option value="APPROVED">Admin Approved (Awaiting Payment)</option>
-                                <option value="PENDING_PM">Pending Manager</option>
-                                <option value="PAID">Paid</option>
-                                <option value="REJECTED">Rejected</option>
-                            </select>
-                        </div>
-                    )}
-                    <button type="button" className="btn-ghost expense-filter-reset" disabled={loading} onClick={() => {
-                        setSelectedProjectId(null);
-                        setStatusFilter(role === "PROJECT_MANAGER" ? "PENDING_PM" : role === "SUPER_ADMIN" ? "PENDING_ADMIN" : "ALL");
-                    }}>Reset</button>
-                </div>
+                <ResponsiveFilters label="Expense filters" disabled={loading}
+                    fields={[
+                        { name: "project", label: "Project", type: "select", unknownLabel: "Selected project", options: [{ value: "", label: "All Projects" }, ...projects.map(p => ({ value: String(p.id), label: p.name }))] },
+                        ...(["SUPER_ADMIN", "PROJECT_MANAGER"].includes(role) ? [{ name: "status", label: "Status", type: "select", options: [
+                            {value:"ALL",label:"All Statuses"}, {value:"PENDING_ADMIN",label:"Pending Admin Approval"},
+                            {value:"APPROVED",label:"Approved - Awaiting Payment"}, {value:"PENDING_PM",label:"Pending Manager Approval"},
+                            {value:"PAID",label:"Paid"}, {value:"REJECTED",label:"Rejected"}
+                        ] }] : [])
+                    ]}
+                    values={{project:selectedProjectId || "",status:statusFilter}}
+                    defaults={{project:"",status:role === "PROJECT_MANAGER" ? "PENDING_PM" : role === "SUPER_ADMIN" ? "PENDING_ADMIN" : "ALL"}}
+                    primary={["project","status"]} mobilePrimary={[ ["SUPER_ADMIN","PROJECT_MANAGER"].includes(role) ? "status" : "project" ]}
+                    onApply={next => setFilters({selectedProjectId:next.project ? Number(next.project) : null, statusFilter:next.status || statusFilter})} />
             )}
 
             {loading ? (
@@ -787,6 +769,12 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                                                                         ⚡ Direct Approve
                                                                     </button>
                                                                 ) : null}
+                                                                {role === "SUPER_ADMIN" && ["PENDING_PM", "PENDING_ADMIN"].includes(sub.status) && <button type="button" className="btn-primary"
+                                                                    disabled={!!paymentDialog || actionInProgress !== null}
+                                                                    style={{ padding: "6px 12px", fontSize: 12, width: "auto", whiteSpace: "normal" }}
+                                                                    onClick={() => handleAction(sub.id, sub.status === "PENDING_PM" ? "direct-approve-and-pay" : "approve-and-pay")}>
+                                                                    {sub.status === "PENDING_PM" ? "Direct Approve & Paid" : "Approve & Paid"}</button>}
+                                                                {role === "SUPER_ADMIN" && sub.status === "PAID" && <Link href={voucherRequestHref(sub.id, currentVoucherOrigin())} className="btn-ghost">View / Print Voucher</Link>}
 
                                                             </div>
                                                         </div>
@@ -870,9 +858,13 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
 
                                                  return (
                                                      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+                                                         {role === "SUPER_ADMIN" && normalApprovableIds.length > 0 && <button className="btn-primary" disabled={!!paymentDialog || actionInProgress !== null}
+                                                             style={{ width: "auto", whiteSpace: "normal" }} onClick={() => handleAction(reqKey,"approve-and-pay",true,normalApprovableIds)}>Approve & Paid{normalApprovableIds.length > 1 ? ` (${normalApprovableIds.length})` : ""}</button>}
+                                                         {role === "SUPER_ADMIN" && directApprovableIds.length > 0 && <button className="btn-primary" disabled={!!paymentDialog || actionInProgress !== null}
+                                                             style={{ width: "auto", whiteSpace: "normal" }} onClick={() => handleAction(reqKey,"direct-approve-and-pay",true,directApprovableIds)}>Direct Approve & Paid{directApprovableIds.length > 1 ? ` (${directApprovableIds.length})` : ""}</button>}
                                                          {/* Normal Approve / Reject group (PENDING_ADMIN) */}
                                                          {normalApprovableIds.length > 0 && (
-                                                             <div style={{ display: "flex", gap: "8px" }}>
+                                                             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                                                                  <button
                                                                      className="btn-ghost"
                                                                      onClick={() => handleAction(reqKey, "reject", req.isClubbed, normalApprovableIds, req.project_id, req.progress?.percentage || 0)}
@@ -985,6 +977,8 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                 onClose={() => setSelectedRequest(null)}
                 request={selectedRequest?.request ?? null}
                 role={role}
+                onApprovePaid={selectedRequest && role === "SUPER_ADMIN" && ["PENDING_PM", "PENDING_ADMIN"].includes(selectedRequest.request?.status)
+                    ? () => handleAction(selectedRequest.request.id, selectedRequest.request.status === "PENDING_PM" ? "direct-approve-and-pay" : "approve-and-pay") : undefined}
                 actionInProgress={selectedRequest ? actionInProgress === selectedRequest.request?.id : false}
                 onApprove={
                     selectedRequest &&
@@ -1023,6 +1017,11 @@ export default function PaymentRequestList({ refreshTrigger, role, limit = null,
                         : undefined
                 }
             />
+            {paymentDialog && <ExpensePaymentDialog ids={paymentDialog.ids} action={paymentDialog.action}
+                onClose={() => setPaymentDialog(null)} onSuccess={data => {
+                    setPaymentDialog(null); setSelectedRequest(null); setLoadedSubRequests({}); fetchRequests();
+                    addToast("Payment recorded", `PAID · ${data.vouchers?.map(v => v.number).join(", ") || "Voucher created"}`);
+                }} />}
 
             {/* Budget Exceeded Dialog */}
             {budgetDialog && (() => {
