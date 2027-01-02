@@ -21,7 +21,7 @@ const schema = `
 CREATE TYPE "AttendanceStatus" AS ENUM ('CHECKED_IN','CHECKED_OUT','AUTO_CHECKOUT','REJECTED');
 CREATE TABLE "users" ("id" integer PRIMARY KEY, "phone" varchar(15) UNIQUE, "name" varchar(100), "role" varchar(30) NOT NULL, "dob" varchar(100) NOT NULL DEFAULT 'synthetic', "created_at" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "assignedSiteId" uuid);
 CREATE TABLE "sites" (
-  "id" uuid PRIMARY KEY, "name" text NOT NULL, "permanent_code" varchar(40), "latitude" double precision NOT NULL,
+  "id" uuid PRIMARY KEY, "name" text NOT NULL, "latitude" double precision NOT NULL,
   "longitude" double precision NOT NULL, "radius" double precision NOT NULL DEFAULT 30,
   "status" text NOT NULL DEFAULT 'ACTIVE', "createdBy" integer NOT NULL REFERENCES "users"("id"),
   "createdAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -115,6 +115,28 @@ test("migration preserves historical rows exactly and adds nullable keys", async
     assert.equal(row.checkInRequestId, null);
     assert.equal(row.checkOutRequestId, null);
     assert.equal(row.status, "CHECKED_OUT");
+});
+
+test("attendance check-in/out works without voucher-only site columns", async () => {
+    // Attendance must work on its own schema before the optional voucher migration.
+    // An unrestricted Prisma Site read also selects permanent_code and used to fail P2022.
+    const columns = await pool.query(`SELECT column_name FROM information_schema.columns
+        WHERE table_schema=current_schema() AND table_name='sites' AND column_name='permanent_code'`);
+    assert.equal(columns.rows.length, 0);
+    for (const user of [supervisor, manager]) {
+        const body = inBody();
+        const first = await checkInAttendance(prisma, user, body, startTime);
+        assert.equal(first.data.status, "CHECKED_IN");
+        assert.equal(first.data.userId, user.id);
+        const retry = await checkInAttendance(prisma, user, body, startTime);
+        assert.equal(retry.data.id, first.data.id);
+        const closed = await checkOutAttendance(prisma, user, outBody(first.data.id), endTime);
+        assert.equal(closed.data.status, "CHECKED_OUT");
+        assert.equal(closed.data.checkInSiteId, A.id);
+        assert.equal(closed.data.checkOutSiteId, B.id);
+        assert.equal(closed.data.durationMinutes, 540);
+        assert.equal(await prisma.attendance.count({ where: { userId:user.id, checkInRequestId:body.requestId } }), 1);
+    }
 });
 
 test("actual Prisma reporting: zero-attendance users, site/role filters and read-only summaries", async () => {
@@ -251,11 +273,20 @@ test("actual route handlers: JSON contracts, active session ID, replay, admin an
     try {
         const { POST: cin } = await import("../app/api/attendance/check-in/route.js");
         const { POST: cout } = await import("../app/api/attendance/check-out/route.js");
+        const { GET: sites } = await import("../app/api/attendance/sites/route.js");
+        const { POST: locate } = await import("../app/api/attendance/verify-location/route.js");
         const { GET: status } = await import("../app/api/attendance/status/route.js");
         const { GET: admin } = await import("../app/api/attendance/admin/route.js");
         const { GET: exportAttendance } = await import("../app/api/attendance/admin/export/route.js");
         const { GET: cron } = await import("../app/api/cron/auto-checkout/route.js");
         const req = (path, payload) => new Request("http://localhost/api/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const available = await sites();
+        assert.equal(available.status, 200);
+        assert.ok((await available.json()).some(site => site.id === A.id));
+        const located = await locate(req("attendance/verify-location", gps(A)));
+        assert.equal(located.status, 200);
+        assert.equal((await located.json()).site.id, A.id);
+        assert.equal((await locate(req("attendance/verify-location", {...gps(A),accuracy:21}))).status, 400);
         const body = inBody();
         const first = await cin(req("attendance/check-in", body));
         assert.equal(first.status, 200);
@@ -267,6 +298,7 @@ test("actual route handlers: JSON contracts, active session ID, replay, admin an
         assert.equal(replay.data.id, row.id);
         assert.equal(replay.replayed, true);
         globalThis[key].user = manager;
+        assert.equal((await locate(req("attendance/verify-location",gps(A)))).status, 401);
         assert.equal((await cout(req("attendance/check-out", outBody(row.id)))).status, 404);
         globalThis[key].user = supervisor;
         assert.equal((await cout(req("attendance/check-out", { ...outBody(row.id), ...gps(A) }))).status, 400);

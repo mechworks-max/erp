@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getUser } from "@/lib/auth";
 import { calculateDistance } from "@/lib/geolocation";
-import { validateAttendanceLocation, AttendanceError, activeAttendanceSiteWhere } from "@/lib/attendance";
+import { validateAttendanceLocation, AttendanceError, activeAttendanceSiteWhere, attendanceSiteSelect } from "@/lib/attendance";
 
 export async function POST(req) {
     try {
@@ -16,7 +16,7 @@ export async function POST(req) {
         const { latitude, longitude } = validateAttendanceLocation(body, 20);
 
         const sites = await prisma.site.findMany({
-            where: activeAttendanceSiteWhere()
+            where: activeAttendanceSiteWhere(), select: attendanceSiteSelect,
         });
 
         let matchedSite = null;
